@@ -1,0 +1,1342 @@
+{
+  "schemaVersion": "1.0.0",
+  "transport": "socket.io",
+  "path": "/socket.io",
+  "activeClientCommands": [
+    "heartbeat",
+    "join-order-room",
+    "subscribe-tracking",
+    "driver-location-update",
+    "send-chat-message"
+  ],
+  "activeServerEvents": [
+    "order-status-updated",
+    "access-revoked",
+    "new-delivery-request",
+    "assignment-taken",
+    "assignment-revoked",
+    "courier-location-updated",
+    "tracking-stale",
+    "receive-chat-message",
+    "chat-read-updated",
+    "notification-created"
+  ],
+  "activeEventCount": 15,
+  "canonicalRooms": {
+    "user": "user:{userId}",
+    "deliveryPartners": "role:delivery_partners",
+    "adminOperations": "admin:operations",
+    "assignment": "assignment:{assignmentId}",
+    "tracking": "tracking:{assignmentId}"
+  },
+  "errorCodes": [
+    "UNAUTHENTICATED",
+    "SESSION_REVOKED",
+    "ACCOUNT_SUSPENDED",
+    "ACCOUNT_NOT_ACTIVE",
+    "FORBIDDEN",
+    "INVALID_SOCKET_TOKEN",
+    "TOKEN_EXPIRED",
+    "ORIGIN_NOT_ALLOWED",
+    "HEARTBEAT_RATE_LIMITED",
+    "ASSIGNMENT_NOT_FOUND",
+    "ROOM_ACCESS_DENIED",
+    "ACK_TIMEOUT",
+    "CSRF_MISMATCH",
+    "TRACKING_NOT_ACTIVE",
+    "STALE_LOCATION",
+    "STREAM_EPOCH_INVALID",
+    "RATE_LIMITED"
+  ],
+  "accessRevocationReasons": [
+    "session_revoked",
+    "token_expired",
+    "account_suspended",
+    "account_not_active",
+    "role_changed",
+    "assignment_revoked",
+    "assignment_failed",
+    "assignment_completed"
+  ],
+  "accessRevocationScopes": [
+    "session",
+    "assignment"
+  ],
+  "deprecatedEvents": [
+    {
+      "eventName": "chat-send",
+      "policy": "disabled",
+      "replacedBy": "send-chat-message"
+    }
+  ],
+  "events": [
+    {
+      "eventName": "heartbeat",
+      "direction": "client_to_server",
+      "ownerStage": 10,
+      "requiresAck": true,
+      "stage10Active": true,
+      "stage12Active": true,
+      "stage13Active": true,
+      "stage15Active": true,
+      "payloadSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "ackErrorSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": false
+          },
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "VALIDATION_ERROR",
+                      "INVALID_STATE_INPUT",
+                      "FILTER_INVALID",
+                      "CURSOR_INVALID",
+                      "DATE_RANGE_INVALID",
+                      "UNAUTHENTICATED",
+                      "SESSION_REVOKED",
+                      "FORBIDDEN",
+                      "VERIFICATION_REQUIRED",
+                      "ACCOUNT_SUSPENDED",
+                      "ACCOUNT_NOT_ACTIVE",
+                      "NOT_FOUND",
+                      "VERSION_CONFLICT",
+                      "IDEMPOTENCY_CONFLICT",
+                      "INVALID_TRANSITION",
+                      "DUPLICATE",
+                      "PAYLOAD_TOO_LARGE",
+                      "UNSUPPORTED_MEDIA",
+                      "RATE_LIMITED",
+                      "INTERNAL_ERROR",
+                      "TEMPORARY_UNAVAILABLE",
+                      "UNAVAILABLE",
+                      "NOT_READY"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 64,
+                    "pattern": "^[A-Z][A-Z0-9_]*$"
+                  }
+                ]
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              "details": {
+                "maxItems": 100,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "field": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "code": {
+                      "type": "string",
+                      "minLength": 2,
+                      "maxLength": 64
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    "productId": {
+                      "type": "string",
+                      "pattern": "^[0-9a-fA-F]{24}$"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ],
+            "additionalProperties": false
+          },
+          "correlationId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9._-]{8,128}$"
+          }
+        },
+        "required": [
+          "success",
+          "error",
+          "correlationId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "eventName": "join-order-room",
+      "direction": "client_to_server",
+      "ownerStage": 10,
+      "requiresAck": true,
+      "stage10Active": true,
+      "stage12Active": true,
+      "stage13Active": true,
+      "stage15Active": true,
+      "payloadSchema": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          },
+          "assignmentId": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          }
+        },
+        "required": [
+          "orderId",
+          "assignmentId"
+        ],
+        "additionalProperties": false
+      },
+      "ackErrorSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": false
+          },
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "VALIDATION_ERROR",
+                      "INVALID_STATE_INPUT",
+                      "FILTER_INVALID",
+                      "CURSOR_INVALID",
+                      "DATE_RANGE_INVALID",
+                      "UNAUTHENTICATED",
+                      "SESSION_REVOKED",
+                      "FORBIDDEN",
+                      "VERIFICATION_REQUIRED",
+                      "ACCOUNT_SUSPENDED",
+                      "ACCOUNT_NOT_ACTIVE",
+                      "NOT_FOUND",
+                      "VERSION_CONFLICT",
+                      "IDEMPOTENCY_CONFLICT",
+                      "INVALID_TRANSITION",
+                      "DUPLICATE",
+                      "PAYLOAD_TOO_LARGE",
+                      "UNSUPPORTED_MEDIA",
+                      "RATE_LIMITED",
+                      "INTERNAL_ERROR",
+                      "TEMPORARY_UNAVAILABLE",
+                      "UNAVAILABLE",
+                      "NOT_READY"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 64,
+                    "pattern": "^[A-Z][A-Z0-9_]*$"
+                  }
+                ]
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              "details": {
+                "maxItems": 100,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "field": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "code": {
+                      "type": "string",
+                      "minLength": 2,
+                      "maxLength": 64
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    "productId": {
+                      "type": "string",
+                      "pattern": "^[0-9a-fA-F]{24}$"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ],
+            "additionalProperties": false
+          },
+          "correlationId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9._-]{8,128}$"
+          }
+        },
+        "required": [
+          "success",
+          "error",
+          "correlationId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "eventName": "subscribe-tracking",
+      "direction": "client_to_server",
+      "ownerStage": 12,
+      "requiresAck": true,
+      "stage10Active": false,
+      "stage12Active": true,
+      "stage13Active": true,
+      "stage15Active": true,
+      "payloadSchema": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          },
+          "assignmentId": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          }
+        },
+        "required": [
+          "orderId",
+          "assignmentId"
+        ],
+        "additionalProperties": false
+      },
+      "ackErrorSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": false
+          },
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "VALIDATION_ERROR",
+                      "INVALID_STATE_INPUT",
+                      "FILTER_INVALID",
+                      "CURSOR_INVALID",
+                      "DATE_RANGE_INVALID",
+                      "UNAUTHENTICATED",
+                      "SESSION_REVOKED",
+                      "FORBIDDEN",
+                      "VERIFICATION_REQUIRED",
+                      "ACCOUNT_SUSPENDED",
+                      "ACCOUNT_NOT_ACTIVE",
+                      "NOT_FOUND",
+                      "VERSION_CONFLICT",
+                      "IDEMPOTENCY_CONFLICT",
+                      "INVALID_TRANSITION",
+                      "DUPLICATE",
+                      "PAYLOAD_TOO_LARGE",
+                      "UNSUPPORTED_MEDIA",
+                      "RATE_LIMITED",
+                      "INTERNAL_ERROR",
+                      "TEMPORARY_UNAVAILABLE",
+                      "UNAVAILABLE",
+                      "NOT_READY"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 64,
+                    "pattern": "^[A-Z][A-Z0-9_]*$"
+                  }
+                ]
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              "details": {
+                "maxItems": 100,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "field": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "code": {
+                      "type": "string",
+                      "minLength": 2,
+                      "maxLength": 64
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    "productId": {
+                      "type": "string",
+                      "pattern": "^[0-9a-fA-F]{24}$"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ],
+            "additionalProperties": false
+          },
+          "correlationId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9._-]{8,128}$"
+          }
+        },
+        "required": [
+          "success",
+          "error",
+          "correlationId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "eventName": "order-status-updated",
+      "direction": "server_to_client",
+      "ownerStage": 10,
+      "requiresAck": false,
+      "stage10Active": true,
+      "stage12Active": true,
+      "stage13Active": true,
+      "stage15Active": true,
+      "payloadSchema": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "orderId": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Pending",
+              "Confirmed",
+              "Preparing",
+              "ReadyForPickup",
+              "Assigned",
+              "PickedUp",
+              "OutForDelivery",
+              "Delivered",
+              "Cancelled",
+              "DeliveryFailed"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "emittedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "eventId",
+          "orderId",
+          "status",
+          "version",
+          "updatedAt",
+          "emittedAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "eventName": "access-revoked",
+      "direction": "server_to_client",
+      "ownerStage": 10,
+      "requiresAck": false,
+      "stage10Active": true,
+      "stage12Active": true,
+      "stage13Active": true,
+      "stage15Active": true,
+      "payloadSchema": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "session_revoked",
+              "token_expired",
+              "account_suspended",
+              "account_not_active",
+              "role_changed",
+              "assignment_revoked",
+              "assignment_failed",
+              "assignment_completed"
+            ]
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "session",
+              "assignment"
+            ]
+          },
+          "orderId": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          },
+          "assignmentId": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          },
+          "emittedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "reason",
+          "scope",
+          "emittedAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "eventName": "new-delivery-request",
+      "direction": "server_to_client",
+      "ownerStage": 11,
+      "requiresAck": false,
+      "stage10Active": true,
+      "stage12Active": true,
+      "stage13Active": true,
+      "stage15Active": true,
+      "payloadSchema": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          },
+          "orderId": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          },
+          "orderNumber": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 32
+          },
+          "attemptNumber": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "coarseArea": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 160
+          },
+          "itemCount": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "payoutMinor": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "emittedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "eventId",
+          "id",
+          "orderId",
+          "orderNumber",
+          "attemptNumber",
+          "coarseArea",
+          "itemCount",
+          "payoutMinor",
+          "currency",
+          "expiresAt",
+          "version",
+          "emittedAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "eventName": "assignment-taken",
+      "direction": "server_to_client",
+      "ownerStage": 11,
+      "requiresAck": false,
+      "stage10Active": true,
+      "stage12Active": true,
+      "stage13Active": true,
+      "stage15Active": true,
+      "payloadSchema": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "assignmentId": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          },
+          "orderId": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "takenAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "emittedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "eventId",
+          "assignmentId",
+          "orderId",
+          "version",
+          "takenAt",
+          "emittedAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "eventName": "assignment-revoked",
+      "direction": "server_to_client",
+      "ownerStage": 11,
+      "requiresAck": false,
+      "stage10Active": true,
+      "stage12Active": true,
+      "stage13Active": true,
+      "stage15Active": true,
+      "payloadSchema": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "assignmentId": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          },
+          "orderId": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "revokedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "emittedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "eventId",
+          "assignmentId",
+          "orderId",
+          "reason",
+          "revokedAt",
+          "emittedAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "eventName": "driver-location-update",
+      "direction": "client_to_server",
+      "ownerStage": 12,
+      "requiresAck": true,
+      "stage10Active": false,
+      "stage12Active": true,
+      "stage13Active": true,
+      "stage15Active": true,
+      "payloadSchema": {
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          },
+          "lat": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "lng": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "accuracyMeters": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 5000
+          },
+          "capturedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "sequence": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "streamEpoch": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "assignmentId",
+          "lat",
+          "lng",
+          "accuracyMeters",
+          "capturedAt",
+          "sequence",
+          "streamEpoch"
+        ],
+        "additionalProperties": false
+      },
+      "ackErrorSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": false
+          },
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "VALIDATION_ERROR",
+                      "INVALID_STATE_INPUT",
+                      "FILTER_INVALID",
+                      "CURSOR_INVALID",
+                      "DATE_RANGE_INVALID",
+                      "UNAUTHENTICATED",
+                      "SESSION_REVOKED",
+                      "FORBIDDEN",
+                      "VERIFICATION_REQUIRED",
+                      "ACCOUNT_SUSPENDED",
+                      "ACCOUNT_NOT_ACTIVE",
+                      "NOT_FOUND",
+                      "VERSION_CONFLICT",
+                      "IDEMPOTENCY_CONFLICT",
+                      "INVALID_TRANSITION",
+                      "DUPLICATE",
+                      "PAYLOAD_TOO_LARGE",
+                      "UNSUPPORTED_MEDIA",
+                      "RATE_LIMITED",
+                      "INTERNAL_ERROR",
+                      "TEMPORARY_UNAVAILABLE",
+                      "UNAVAILABLE",
+                      "NOT_READY"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 64,
+                    "pattern": "^[A-Z][A-Z0-9_]*$"
+                  }
+                ]
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              "details": {
+                "maxItems": 100,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "field": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "code": {
+                      "type": "string",
+                      "minLength": 2,
+                      "maxLength": 64
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    "productId": {
+                      "type": "string",
+                      "pattern": "^[0-9a-fA-F]{24}$"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ],
+            "additionalProperties": false
+          },
+          "correlationId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9._-]{8,128}$"
+          }
+        },
+        "required": [
+          "success",
+          "error",
+          "correlationId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "eventName": "courier-location-updated",
+      "direction": "server_to_client",
+      "ownerStage": 12,
+      "requiresAck": false,
+      "stage10Active": false,
+      "stage12Active": true,
+      "stage13Active": true,
+      "stage15Active": true,
+      "payloadSchema": {
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          },
+          "lat": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "lng": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "accuracyMeters": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 5000
+          },
+          "capturedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "acceptedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "sequence": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "streamEpoch": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "assignmentId",
+          "lat",
+          "lng",
+          "accuracyMeters",
+          "capturedAt",
+          "acceptedAt",
+          "sequence",
+          "streamEpoch"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "eventName": "tracking-stale",
+      "direction": "server_to_client",
+      "ownerStage": 12,
+      "requiresAck": false,
+      "stage10Active": false,
+      "stage12Active": true,
+      "stage13Active": true,
+      "stage15Active": true,
+      "payloadSchema": {
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "stale",
+              "inactive",
+              "ended"
+            ]
+          }
+        },
+        "required": [
+          "assignmentId",
+          "reason",
+          "status"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "eventName": "send-chat-message",
+      "direction": "client_to_server",
+      "ownerStage": 13,
+      "requiresAck": true,
+      "stage10Active": false,
+      "stage12Active": false,
+      "stage13Active": true,
+      "stage15Active": true,
+      "payloadSchema": {
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          },
+          "clientMessageId": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128,
+            "pattern": "^[a-zA-Z0-9._:-]+$"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "assignmentId",
+          "clientMessageId",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "ackErrorSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": false
+          },
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "VALIDATION_ERROR",
+                      "INVALID_STATE_INPUT",
+                      "FILTER_INVALID",
+                      "CURSOR_INVALID",
+                      "DATE_RANGE_INVALID",
+                      "UNAUTHENTICATED",
+                      "SESSION_REVOKED",
+                      "FORBIDDEN",
+                      "VERIFICATION_REQUIRED",
+                      "ACCOUNT_SUSPENDED",
+                      "ACCOUNT_NOT_ACTIVE",
+                      "NOT_FOUND",
+                      "VERSION_CONFLICT",
+                      "IDEMPOTENCY_CONFLICT",
+                      "INVALID_TRANSITION",
+                      "DUPLICATE",
+                      "PAYLOAD_TOO_LARGE",
+                      "UNSUPPORTED_MEDIA",
+                      "RATE_LIMITED",
+                      "INTERNAL_ERROR",
+                      "TEMPORARY_UNAVAILABLE",
+                      "UNAVAILABLE",
+                      "NOT_READY"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 64,
+                    "pattern": "^[A-Z][A-Z0-9_]*$"
+                  }
+                ]
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              "details": {
+                "maxItems": 100,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "field": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "code": {
+                      "type": "string",
+                      "minLength": 2,
+                      "maxLength": 64
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    "productId": {
+                      "type": "string",
+                      "pattern": "^[0-9a-fA-F]{24}$"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ],
+            "additionalProperties": false
+          },
+          "correlationId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9._-]{8,128}$"
+          }
+        },
+        "required": [
+          "success",
+          "error",
+          "correlationId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "eventName": "receive-chat-message",
+      "direction": "server_to_client",
+      "ownerStage": 13,
+      "requiresAck": false,
+      "stage10Active": false,
+      "stage12Active": false,
+      "stage13Active": true,
+      "stage15Active": true,
+      "payloadSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          },
+          "orderId": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          },
+          "assignmentId": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          },
+          "senderId": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          },
+          "senderRole": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "delivery"
+            ]
+          },
+          "senderName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "clientMessageId": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128,
+            "pattern": "^[a-zA-Z0-9._:-]+$"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "orderId",
+          "assignmentId",
+          "senderId",
+          "senderRole",
+          "senderName",
+          "clientMessageId",
+          "text",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "eventName": "chat-read-updated",
+      "direction": "server_to_client",
+      "ownerStage": 13,
+      "requiresAck": false,
+      "stage10Active": false,
+      "stage12Active": false,
+      "stage13Active": true,
+      "stage15Active": true,
+      "payloadSchema": {
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          },
+          "userId": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          },
+          "lastReadMessageId": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          },
+          "readAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "assignmentId",
+          "userId",
+          "lastReadMessageId",
+          "readAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "eventName": "notification-created",
+      "direction": "server_to_client",
+      "ownerStage": 15,
+      "requiresAck": false,
+      "stage10Active": false,
+      "stage12Active": false,
+      "stage13Active": false,
+      "stage15Active": true,
+      "payloadSchema": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "notificationId": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          },
+          "type": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 64
+          },
+          "resourceType": {
+            "type": "string",
+            "enum": [
+              "Order",
+              "DeliveryAssignment",
+              "PaymentAttempt",
+              "Refund",
+              "StoreSettings",
+              "OperationJob"
+            ]
+          },
+          "resourceId": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          },
+          "emittedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "eventId",
+          "notificationId",
+          "type",
+          "emittedAt"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+name: QuickCart Controlled Release Gate
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_environment:
+        description: Target deployment environment (requires protected environment approval)
+        required: true
+        type: choice
+        options:
+          - staging
+          - production
+      confirm_g5_signoff:
+        description: Confirm G5 Release Readiness sign-off / staging smoke verification for production
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.target_environment }}
+  cancel-in-progress: false
+
+jobs:
+  release-preflight:
+    name: Controlled Release Verification (${{ inputs.target_environment }})
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.target_environment }}
+    timeout-minutes: 25
+
+    env:
+      ENVIRONMENT: ${{ inputs.target_environment }}
+      NODE_ENV: production
+      MONGODB_URI: ${{ secrets.MONGODB_URI }}
+      APP_ORIGIN: ${{ vars.APP_ORIGIN }}
+      NEXT_PUBLIC_SOCKET_URL: ${{ vars.NEXT_PUBLIC_SOCKET_URL }}
+      AUTH_URL: ${{ vars.AUTH_URL }}
+      AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
+      ACCOUNT_TOKEN_HMAC_KEY: ${{ secrets.ACCOUNT_TOKEN_HMAC_KEY }}
+      ACCOUNT_MESSAGE_ENCRYPTION_KEY: ${{ secrets.ACCOUNT_MESSAGE_ENCRYPTION_KEY }}
+      SOCKET_ALLOWED_ORIGINS: ${{ vars.SOCKET_ALLOWED_ORIGINS }}
+      SOCKET_TOKEN_SIGNING_KEY: ${{ secrets.SOCKET_TOKEN_SIGNING_KEY }}
+      SOCKET_TOKEN_VERIFY_KEY: ${{ secrets.SOCKET_TOKEN_VERIFY_KEY }}
+      OTP_ENCRYPTION_KEY: ${{ secrets.OTP_ENCRYPTION_KEY }}
+      OTP_HMAC_KEY: ${{ secrets.OTP_HMAC_KEY }}
+      OTP_ENCRYPTION_KEY_ID: ${{ vars.OTP_ENCRYPTION_KEY_ID || 'enc-v1' }}
+      OTP_HMAC_KEY_ID: ${{ vars.OTP_HMAC_KEY_ID || 'hmac-v1' }}
+      STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+      STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+      STRIPE_LIVE_MODE_APPROVED: ${{ vars.STRIPE_LIVE_MODE_APPROVED || 'false' }}
+      EMAIL_PROVIDER_KEY: ${{ secrets.EMAIL_PROVIDER_KEY }}
+      EMAIL_FROM: ${{ vars.EMAIL_FROM || 'QuickCart <no-reply@quickcart.example>' }}
+      SMS_PROVIDER_KEY: ${{ secrets.SMS_PROVIDER_KEY }}
+      CLOUDINARY_CLOUD_NAME: ${{ vars.CLOUDINARY_CLOUD_NAME }}
+      CLOUDINARY_API_KEY: ${{ vars.CLOUDINARY_API_KEY }}
+      CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
+      RETENTION_CLEANUP_ENABLED: 'false'
+      D04_RETENTION_POLICY_APPROVED: 'false'
+
+    steps:
+      - name: Enforce manual G5 confirmation before production promotion
+        if: ${{ inputs.target_environment == 'production' && !inputs.confirm_g5_signoff }}
+        run: |
+          echo "Production release aborted: confirm_g5_signoff must be true after Staging smoke and G5 approval." >&2
+          exit 1
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies cleanly
+        run: npm ci
+
+      - name: Strict environment validation (Web + Realtime + DB)
+        run: npm run env:check -- --target=all --strict-db
+
+      - name: Verify contracts, schemas & recovery readiness
+        run: |
+          npm run format:check
+          npm run lint
+          npm run typecheck
+          npm run openapi:verify
+          npm run socket:verify
+          npm run traceability:verify
+          npm run recovery:verify
+          npm run db:migrate -- --plan
+
+      - name: Build production bundles (Web + Realtime)
+        run: npm run build
+
+      - name: Static & bundle security scan
+        run: npm run security:scan
+
+      - name: Verify release manifest presence
+        run: test -f docs/stage-18-release-manifest.json

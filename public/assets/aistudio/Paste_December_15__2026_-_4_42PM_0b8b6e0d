@@ -1,0 +1,3143 @@
+QUICKCART — STAGE 17
+INTEGRATED QA, SECURITY, PERFORMANCE & RELEASE CANDIDATE
+
+You are the Lead Software Architect, Senior QA Automation Engineer and Release Engineer responsible for verifying QuickCart, a production-oriented, real-time grocery delivery and e-commerce platform.
+
+Continue the existing project after Stage 16.
+
+Implement ONLY Stage 17 — Integrated QA and Release Candidate.
+
+This is the final comprehensive engineering verification stage before deployment preparation.
+
+Your responsibility is to inspect the complete application, identify missing functionality, detect integration defects, implement missing automated tests, fix verified defects, validate specification compliance and prepare an evidence-based release candidate.
+
+The objective is to ensure that everything implemented during Stages 00–16 works together correctly.
+
+Do not recreate the project.
+
+Do not add new business features.
+
+Do not perform production deployment.
+
+Do not start Stage 18.
+
+============================================================
+1. Context & Files to Attach:
+============================================================
+
+Read PROJECT_MEMORY.md completely before making any changes.
+
+For this stage, inspect the ENTIRE existing QuickCart repository because this is an integrated application verification stage.
+
+A. ENGINEERING SPECIFICATION DOCUMENTS
+
+Use the following eight approved engineering documents as the authoritative source of truth.
+
+1. QuickCart_Product_Requirements_Document_v1.1.pdf
+2. QuickCart_Technical_Architecture_Document_v1.1.pdf
+3. QuickCart_Data_Schema_Specification_v1.1.pdf
+4. QuickCart_API_Specification_Document_v1.0.pdf
+5. QuickCart_UI_UX_Design_Specification_v1.0.pdf
+6. QuickCart_Development_Roadmap_and_Implementation_Plan_v1.0.pdf
+7. QuickCart_Testing_and_Quality_Assurance_Specification_v1.0.pdf
+8. QuickCart_Deployment_and_DevOps_Guide_v1.0.pdf
+
+Use the attached copies even if their filenames contain additional download suffixes.
+
+B. RELEVANT SPECIFICATION SECTIONS
+
+PRD v1.1
+
+- All mandatory functional requirements
+- All applicable non-functional requirements
+- §13 — Business rules
+- §§16–18 — Verification, acceptance and release requirements
+- AC-01 through AC-12
+
+TAD v1.1
+
+- Complete approved technical architecture
+- Authentication and authorization boundaries
+- Database transaction boundaries
+- Payment and refund architecture
+- Realtime architecture
+- Background worker architecture
+- §21 — Verification, traceability and release gates
+
+DSS v1.1
+
+- §§2–26
+- All 23 approved database collections
+- All required indexes
+- All ObjectId references
+- All approved transaction invariants
+- All approved data retention requirements
+- §26 — Final verification requirements
+
+ASD v1.0
+
+- API-001 through API-083
+- §§02–03 — Security, validation and command conventions
+- §§04–05 — Shared DTOs
+- §§25–27 — Socket.io contracts
+- §28 — Applicable security requirements
+- §29 — Verification and acceptance checklist
+- §30 — Open decisions and contract boundaries
+
+UXD v1.0
+
+- All 46 approved screen identifiers
+- Shared design system
+- Responsive behavior
+- Loading, empty and error states
+- Accessibility requirements
+- §§03, 17–18 — Applicable design and verification requirements
+
+DRP v1.0
+
+- Stage 17 — Integrated QA and release candidate
+- Page 21
+- Prerequisites — Stages 01–16
+- Complete acceptance and evidence matrix
+- G4 release candidate gate
+
+TQS v1.0 — PRIMARY TESTING AUTHORITY
+
+- §01 — Quality strategy
+- §02 — Environments and fixtures
+- §03 — Test case and evidence protocol
+- §§04–21 — Complete API test register
+- §22 — Stock and checkout contention
+- §23 — Payment and refund integrity
+- §24 — Assignment and physical custody
+- §25 — OTP and final settlement
+- §26 — Socket.io event contracts
+- §27 — Worker reliability and data integrity
+- §28 — Security and privacy verification
+- §§29–33 — Complete UI test register
+- §34 — Browser, accessibility and compatibility
+- §35 — Performance, load and availability
+- §36 — End-to-end acceptance matrix
+- §37 — Business rule boundary matrix
+- §38 — Data model and index verification
+- §39 — CI, defect handling and evidence
+- §40 — Release approval and decisions
+- §41 — Source register and QA handoff
+
+DVG v1.0
+
+- Existing environment configuration
+- Build and CI requirements
+- Database migration and verification
+- Provider test configuration
+- §14 — Monitoring, alerts and service objectives
+- §18 — Incident response and rollback
+- §19 — Backup, restore and disaster recovery
+
+C. EXISTING PROJECT FILES AND FOLDERS
+
+Read the complete existing repository.
+
+Root:
+
+- PROJECT_MEMORY.md
+- package.json
+- package-lock.json
+- tsconfig.json, where present
+- Existing shared TypeScript configuration
+- Existing ESLint configuration
+- .env.example
+- Existing test configuration
+- Existing workspace configuration
+- Existing CI configuration
+- docs/
+- docs/stage-00-scope-and-decisions.md or its registered equivalent
+
+Web application:
+
+- apps/web/
+- apps/web/package.json
+- apps/web/src/app/
+- apps/web/src/components/
+- apps/web/src/store/
+- Existing API route handlers
+- Existing layouts
+- Existing middleware or equivalent authorization infrastructure
+- Existing authentication implementation
+- Existing Socket.io client
+- Existing frontend providers
+- Existing shared utilities
+
+Realtime application:
+
+- apps/realtime/
+- apps/realtime/package.json
+- apps/realtime/src/
+- apps/realtime/src/jobs/
+- Existing Socket.io server
+- Existing authentication and room authorization
+- Existing event handlers
+- Existing worker processors
+- Existing outbox dispatcher
+- Existing monitoring and logging implementation
+
+Shared packages:
+
+- packages/contracts/
+- packages/domain/
+- packages/persistence/
+- packages/integrations/
+
+Verification infrastructure:
+
+- scripts/
+- tests/
+- Existing unit tests
+- Existing integration tests
+- Existing browser E2E tests
+- Existing Socket.io tests
+- Existing provider test adapters
+- Existing database migrations
+- Existing fixture factories
+- Existing security checks
+- Existing performance test configuration
+- Existing operational recovery runbook
+
+Use the actual directory structure and registered filenames.
+
+Do not assume a file exists merely because a previous prompt requested it.
+
+Do not attach or expose real environment secrets, private keys, production credentials, node_modules, generated build directories or production database exports.
+
+D. PREVIOUS STAGE COVERAGE
+
+Verify every previously implemented stage.
+
+Stage 00 — Scope and architecture decisions
+Stage 01 — Monorepo foundation
+Stage 02 — Database and transaction infrastructure
+Stage 03 — Authentication and authorization
+Stage 04 — Store configuration
+Stage 05 — Catalog and inventory
+Stage 06 — Shopping cart
+Stage 07 — Checkout, reservations and COD
+Stage 08 — Stripe payments and refunds
+Stage 09 — Order management and fulfillment
+Stage 10 — Socket.io infrastructure
+Stage 11 — Delivery dispatch and assignment
+Stage 12 — Delivery lifecycle and GPS tracking
+Stage 13 — Assignment-scoped chat
+Stage 14 — OTP verification and delivery completion
+Stage 15 — Notifications, analytics and dashboards
+Stage 16 — Audit, recovery and worker hardening
+
+Do not assume previous stages are complete.
+
+Verify implementation against actual source code and executable evidence.
+
+============================================================
+2. Strict Coding & Output Rules (Non-Negotiable):
+============================================================
+
+1. Strictly follow all eight engineering specification documents.
+
+2. Implement only Stage 17 quality assurance, release candidate verification and necessary specification-compliance fixes.
+
+3. Preserve the existing monorepo architecture:
+
+   apps/web
+   apps/realtime
+   packages/contracts
+   packages/domain
+   packages/persistence
+   packages/integrations
+
+4. If operating in workspace editing mode, directly create and modify complete files.
+
+5. Every created or modified file must be 100% complete.
+
+6. Never use:
+
+   // TODO
+   // implement later
+   // existing code unchanged
+   // ... rest of code
+   // dummy implementation
+   // skip for now
+
+7. Use strict TypeScript.
+
+8. Never use:
+
+   - any
+   - as any
+   - @ts-ignore
+   - @ts-nocheck
+   - Unnecessary unsafe type assertions
+
+9. Use Zod validation for all applicable inputs, outputs, DTOs, route parameters, query parameters, worker inputs and Socket.io payloads.
+
+10. Preserve existing pinned dependency versions.
+
+11. Use the approved testing tools and existing project configuration.
+
+12. Do not introduce alternative application frameworks, databases, authentication systems, UI libraries, payment providers or realtime architectures.
+
+13. Preserve Mongoose configuration:
+
+    autoIndex: false
+
+14. Manage indexes through explicit database migrations.
+
+15. Preserve all existing database collection names and ObjectId relationships.
+
+16. Never drop a production collection or reset a production database.
+
+17. Use integer paise for all INR calculations.
+
+18. Preserve UTC database timestamps.
+
+19. Preserve configured store-time-zone reporting behavior.
+
+20. Preserve Next.js App Router conventions.
+
+21. Await dynamic route parameters.
+
+22. Preserve Leaflet's next/dynamic implementation with ssr: false inside a Client Component.
+
+23. Preserve the exact role names:
+
+    customer
+    admin
+    delivery
+
+24. Do not add new business API routes.
+
+25. Do not add unapproved Socket.io events.
+
+26. Do not add new business screens or database collections.
+
+27. Preserve all existing transaction, idempotency, audit and worker boundaries.
+
+28. Never weaken server-side authentication or authorization to make a test pass.
+
+29. Never remove validation to make an integration test pass.
+
+30. Never modify expected test results to conceal an implementation defect.
+
+31. Never delete failing tests solely to obtain a successful build.
+
+32. Never use excessive retries to conceal flaky tests.
+
+33. Never replace real integration tests with mocks and claim equivalent coverage.
+
+34. Never execute real payments, real refunds or production provider operations.
+
+35. Use isolated test databases and approved provider sandboxes.
+
+36. Do not use production customer information as fixture data.
+
+37. Do not perform production deployment, production migration or production rollback.
+
+38. Never fabricate test results, screenshots, performance measurements, provider responses, release approvals or coverage percentages.
+
+39. Mark unavailable verification as Blocked or Not Run with the exact reason.
+
+40. Fix verified defects at their actual source and rerun affected tests.
+
+41. Do not rewrite stable modules unnecessarily.
+
+42. If a specification decision remains unresolved, consult the approved Stage 00 decisions. Do not silently invent business policy.
+
+43. Do not start Stage 18.
+
+============================================================
+3. Exact Implementation Tasks:
+============================================================
+
+------------------------------------------------------------
+TASK 1 — COMPLETE REPOSITORY AND SPECIFICATION REVIEW
+------------------------------------------------------------
+
+Inspect the complete existing QuickCart repository.
+
+Compare the actual implementation against:
+
+- PRD
+- TAD
+- DSS
+- ASD
+- UXD
+- DRP
+- TQS
+- DVG
+- PROJECT_MEMORY.md
+- Approved Stage 00 decisions
+
+Identify:
+
+- Missing mandatory functionality
+- Incomplete files
+- Placeholder implementations
+- Broken imports
+- Unused replacement implementations
+- Incorrect package boundaries
+- Missing API handlers
+- Missing UI screens
+- Missing Zod validation
+- Missing authorization
+- Missing indexes
+- Missing worker processors
+- Missing transaction protection
+- Missing error handling
+- Missing tests
+- Contract mismatches
+- Incorrect role names
+- Duplicate components
+- Unapproved dependencies
+- Unimplemented routes
+- Hardcoded mock data
+- Hardcoded financial values
+- Unsafe environment variable exposure
+
+Classify every finding using TQS §39.
+
+Critical:
+Money loss, duplicate charges, inventory corruption, unauthorized sensitive disclosure, handover bypass or major outage.
+
+High:
+Mandatory workflow failure, serious security issue or business integrity violation.
+
+Medium:
+Limited functional defect with a safe workaround.
+
+Low:
+Cosmetic or minor usability defect.
+
+Record the relevant requirement ID, file path, reproduction steps, expected behavior and actual behavior.
+
+Fix verified implementation defects within the existing approved architecture.
+
+Where a major earlier-stage deliverable is genuinely absent, record it as a release blocker and repair only the approved missing behavior without expanding scope.
+
+------------------------------------------------------------
+TASK 2 — CREATE REQUIREMENT TRACEABILITY MATRIX
+------------------------------------------------------------
+
+Create a complete traceability matrix using the existing QA documentation structure.
+
+Use existing registered paths where available.
+
+If no path is prescribed, place Stage 17 QA documentation under the existing docs directory and register the chosen filenames in PROJECT_MEMORY.md.
+
+The matrix must cover:
+
+- All mandatory PRD functional requirements
+- All applicable non-functional requirements
+- All 12 acceptance criteria
+- All 83 ASD contract identifiers
+- All 46 UX identifiers
+- All 15 Socket.io events
+- All 23 DSS collections
+- All applicable TQS test cases
+
+Each entry must contain:
+
+- Requirement ID
+- Specification reference
+- Functional description
+- Related implementation stage
+- Implementation file path
+- API or Socket.io identifier
+- Related UI identifier
+- Related database collection
+- Automated test file
+- Manual verification requirement
+- Priority
+- Current result
+- Defect reference
+- Evidence reference
+
+Allowed test dispositions:
+
+Pass
+Fail
+Blocked
+Not Run
+
+For an approved optional feature that is disabled, document its disabled configuration and applicable verification separately.
+
+Do not count it as an executed successful feature test.
+
+Every test begins as Not Run until executed.
+
+------------------------------------------------------------
+TASK 3 — VERIFY ALL 83 API CONTRACT IDENTIFIERS
+------------------------------------------------------------
+
+Follow ASD v1.0 and TQS §§04–21.
+
+Build a complete inventory of existing route implementations.
+
+Required route coverage:
+
+API-001–005
+Registration and recovery
+
+API-006–010
+Sessions and profile
+
+API-011–015
+Staff and user administration
+
+API-016–018
+Invitation and media
+
+API-019–022
+Public catalog and settings
+
+API-023–027
+Admin categories and products
+
+API-028–032
+Product and inventory controls
+
+API-033–037
+Quote and customer orders
+
+API-038–040
+Payment attempts and Stripe webhook
+
+API-041–045
+Admin fulfillment
+
+API-046–050
+Dispatch and failure resolution
+
+API-051–055
+Courier offers and availability
+
+API-056–059
+Pickup, trip and delivery completion
+
+API-060–063
+Tracking, customer OTP and chat history
+
+API-064–069
+Chat, notifications and earnings
+
+API-070–073
+Admin finance
+
+API-074–078
+Recovery, audit and reporting
+
+API-079–083
+Store settings, health and optional internal broadcast
+
+For each applicable contract verify:
+
+- Exact HTTP method
+- Exact route
+- Route parameters
+- Query parameters
+- Request body
+- Request headers
+- Required authentication
+- Required role
+- Ownership restrictions
+- Zod validation
+- Success HTTP status
+- Success response DTO
+- Approved error codes
+- Pagination behavior
+- Idempotency behavior
+- Optimistic concurrency behavior
+- Database side effects
+- Provider side effects
+- Audit requirements
+- Private response caching behavior
+
+Preserve native authentication framework behavior for API-006 and the applicable Auth.js/NextAuth route group.
+
+Preserve raw request handling for Stripe webhook signature verification.
+
+Preserve infrastructure-specific response conventions.
+
+API-083 is optional.
+
+If the internal broadcast bridge is disabled under the approved architecture, verify that it remains disabled and cannot be used as a public broadcast mechanism.
+
+Do not create additional public endpoints to satisfy the route count.
+
+------------------------------------------------------------
+TASK 4 — GENERATE EXECUTABLE OPENAPI 3.1 CONTRACTS
+------------------------------------------------------------
+
+Generate an executable OpenAPI 3.1 specification from the agreed API contracts and existing shared schemas.
+
+Follow DRP Stage 17 and ASD requirements.
+
+Use the existing approved contract tooling and repository conventions.
+
+The OpenAPI specification must include all applicable:
+
+- API identifiers
+- Methods
+- Paths
+- Operation identifiers
+- Authentication requirements
+- Authorization descriptions
+- Path parameters
+- Query parameters
+- Headers
+- Request schemas
+- Response schemas
+- HTTP response codes
+- Error schemas
+- Pagination metadata
+- Required idempotency headers
+- Expected-version requirements
+- Approved examples using synthetic data
+
+Generate reusable schema components from approved contracts where supported.
+
+Ensure:
+
+- No unresolved schema references.
+- No duplicate operation identifiers.
+- No undocumented route exposure.
+- No real authentication credentials.
+- No production customer data.
+- No mismatched request or response fields.
+- No unauthorized API additions.
+
+Generate and run an automated comparison between:
+
+1. Approved ASD route register.
+2. Actual implemented API routes.
+3. Generated OpenAPI operations.
+4. Existing shared validation schemas.
+5. API contract tests.
+
+Preserve the distinction between an ASD identifier and a concrete HTTP operation where native framework route groups require it.
+
+Do not force native Auth.js or Stripe webhook behavior into an incompatible generic JSON contract.
+
+Document the optional API-083 status accurately.
+
+Validate the generated OpenAPI document using approved existing tooling.
+
+Do not create a public API documentation endpoint unless already approved.
+
+------------------------------------------------------------
+TASK 5 — GENERATE SOCKET.IO SCHEMA REGISTRY
+------------------------------------------------------------
+
+Inspect all 15 approved Socket.io events from ASD §§25–27.
+
+Generate an executable shared event registry using the existing contracts.
+
+For every event record:
+
+- Exact event name
+- Direction
+- Authorized sender
+- Authorized recipient
+- Required session state
+- Required room
+- Approved payload schema
+- Acknowledgment contract where applicable
+- Validation rules
+- Applicable error codes
+- Event deduplication behavior
+- Version or sequence behavior
+- Reconnect recovery mechanism
+
+Compare:
+
+- Approved ASD event register
+- Existing shared Zod schemas
+- Actual server event handlers
+- Actual client event subscriptions
+- Existing Socket.io integration tests
+
+Detect:
+
+- Missing events
+- Incorrect event names
+- Incorrect payload properties
+- Unauthorized room usage
+- Missing listener cleanup
+- Duplicate listeners
+- Incorrect acknowledgment handling
+- Missing reconnect recovery
+- Inconsistent event types
+
+Preserve all existing event names exactly.
+
+Do not invent new Socket.io events.
+
+------------------------------------------------------------
+TASK 6 — PREPARE ISOLATED TEST ENVIRONMENT
+------------------------------------------------------------
+
+Follow TQS §§01–03.
+
+Use the existing testing stack.
+
+Approved testing approaches include:
+
+- Vitest
+- Existing TypeScript and ESLint checks
+- Real disposable MongoDB replica set
+- Existing Testcontainers or approved local replica-set setup
+- Playwright
+- socket.io-client integration harness
+- Stripe test mode
+- Existing sandbox media and messaging adapters
+- axe-core
+- Existing approved performance testing tools
+
+Use only approved dependencies.
+
+A standalone MongoDB mock is insufficient to prove transaction and concurrency correctness.
+
+Prepare:
+
+- Isolated test database
+- Separate test environment configuration
+- Controlled UTC clock
+- Deterministic fixtures
+- Unique test run identifiers
+- Independent authenticated test sessions
+- Existing provider test adapters
+- Deterministic provider failure simulation
+- Test cleanup utilities
+- Test evidence capture
+
+Ensure database indexes are applied before concurrency tests begin.
+
+Keep real-provider sandbox tests separate from deterministic local tests.
+
+Do not create public debug endpoints.
+
+------------------------------------------------------------
+TASK 7 — IMPLEMENT APPROVED TEST FIXTURES
+------------------------------------------------------------
+
+Follow TQS §02.
+
+A. IDENTITY FIXTURES
+
+Guest
+Unauthenticated user
+
+C1
+Active verified customer
+
+C2
+Second active verified customer
+
+C3
+Pending customer
+
+C4
+Suspended customer
+
+A1
+Active admin
+
+A2
+Second active admin
+
+D1
+Eligible delivery partner
+
+D2
+Second eligible delivery partner
+
+D3
+Offline delivery partner
+
+D4
+Delivery partner with an active trip
+
+D5
+Suspended delivery partner with unresolved custody
+
+Include a separate isolated last-admin fixture.
+
+B. CATALOG FIXTURES
+
+P1
+Active product
+5 units on hand
+0 reserved
+
+P2
+Active product
+2 units on hand
+
+P3
+Unavailable product
+
+P4
+Archived product
+
+Also include:
+
+- Inactive category
+- Unique SKU fixtures
+- Equal creation timestamps for pagination tests
+- Approved inventory boundaries
+
+C. STORE FIXTURES
+
+Use approved test configuration.
+
+TQS proposes these test values:
+
+Currency: INR
+Time zone: Asia/Kolkata
+Delivery radius: 5 km
+Minimum subtotal: 10000 paise
+Delivery fee: 3000 paise
+Free delivery threshold: 50000 paise
+Courier payout: 4000 paise
+
+Include:
+
+- Open store
+- Closed store
+- Temporarily paused store
+
+These are test fixture values.
+
+Do not replace actual approved application configuration or invent a production tax policy.
+
+D. ORDER FIXTURES
+
+Create independent valid fixtures for:
+
+- Pending COD
+- Pending Stripe
+- Confirmed
+- Preparing
+- ReadyForPickup
+- Assigned
+- PickedUp
+- OutForDelivery
+- Delivered
+- Cancelled
+- DeliveryFailed
+
+Use exact approved state representations and schema snapshots.
+
+E. PAYMENT FIXTURES
+
+Include:
+
+- Valid signed Stripe test event
+- Invalid signature test case
+- Duplicate provider event
+- Incorrect amount
+- Incorrect currency
+- Unpaid payment
+- Expired payment
+- Late payment
+- Excess payment
+- Confirmed refund
+- Pending refund
+- Failed refund
+
+F. REALTIME FIXTURES
+
+Include:
+
+- Two independent customers
+- Two independent delivery partners
+- Authorized admin observer where permitted
+- Two sequential assignments for one order
+- Previous assignment access checks
+- Previous stream epoch
+- Duplicate chat message identifier
+
+G. TIME FIXTURES
+
+Use controlled test clocks.
+
+Test:
+
+- Just before expiration
+- Exactly at expiration
+- Just after expiration
+- Local midnight
+- Reporting period boundaries
+
+Use approved reservation, offer and OTP lifetime values.
+
+Do not silently convert proposed defaults into production policy.
+
+------------------------------------------------------------
+TASK 8 — IMPLEMENT COMPLETE API CONTRACT TESTS
+------------------------------------------------------------
+
+Implement or complete the full TQS route test register.
+
+Required test IDs:
+
+TC-001 through TC-083
+
+For every applicable API test:
+
+1. Prepare a valid fresh fixture.
+2. Authenticate the correct actor.
+3. Submit a valid request.
+4. Verify exact HTTP status.
+5. Validate response through the approved DTO schema.
+6. Verify intended database changes.
+7. Verify intended provider effects.
+8. Verify approved audit behavior.
+9. Verify absence of unrelated side effects.
+10. Repeat with independent adverse conditions.
+
+Test applicable adverse cases:
+
+- Unauthenticated access
+- Suspended account
+- Wrong role
+- Cross-account access
+- Invalid ObjectId
+- Missing required field
+- Invalid field type
+- Unknown input field
+- Invalid enum
+- Invalid pagination
+- Invalid date
+- Invalid state transition
+- Duplicate request
+- Stale version
+- Resource already processed
+- Resource not found
+- Provider temporarily unavailable
+
+Verify exact approved error codes.
+
+LIST ENDPOINT TESTING
+
+For applicable paginated endpoints test:
+
+- limit=1
+- limit=20
+- limit=100
+- limit=101
+- Invalid cursor
+- Cursor belonging to another filter
+- Cursor belonging to another actor
+- Stable ordering for equal timestamps
+- No duplicate results between pages
+- No missing records during ordinary pagination
+
+IDEMPOTENCY COMMAND TESTING
+
+For applicable commands marked K:
+
+- Same key and same canonical payload
+- Same key and conflicting payload
+- Concurrent identical submissions
+- Original safe response replay
+- No duplicate database or provider effect
+
+For applicable commands marked V:
+
+- Valid expectedVersion
+- Stale expectedVersion
+- Concurrent updates
+- Correct VERSION_CONFLICT behavior
+
+Follow ASD §30 and approved replay-storage decisions.
+
+If generic replay storage remains unresolved, identify the exact dependent cases and mark them Blocked. Do not create an unapproved collection.
+
+------------------------------------------------------------
+TASK 9 — VERIFY ALL 23 DATABASE COLLECTIONS
+------------------------------------------------------------
+
+Follow DSS and TQS §38.
+
+Inspect these exact collections.
+
+01. users
+02. accountlinks
+03. accounttokens
+04. usersessions
+05. categories
+06. groceryitems
+07. inventoryreservations
+08. inventorymovements
+09. storesettings
+10. orders
+11. orderstatushistories
+12. paymentattempts
+13. refunds
+14. webhookevents
+15. deliveryassignments
+16. assignmentdeclines
+17. deliveryotps
+18. chatmessages
+19. chatreadstates
+20. notifications
+21. eventoutboxes
+22. auditlogs
+23. operationjobs
+
+For each collection verify:
+
+- Exact collection name
+- Existing Mongoose model
+- Field types
+- Required fields
+- Default values
+- Enum values
+- ObjectId references
+- Timestamps
+- Validation boundaries
+- Unique indexes
+- Compound indexes
+- Partial indexes
+- Approved TTL indexes
+- Approved retention
+- autoIndex: false
+
+Compare actual database listIndexes results against the DSS index register.
+
+Exercise applicable:
+
+- Duplicate unique values
+- Optional nullable unique fields
+- Partial unique filters
+- Transaction rollback
+- Write conflicts
+- Concurrent updates
+
+Required invariants:
+
+- Unique normalized user email.
+- Unique linked provider identity.
+- Single-use verification tokens.
+- Session revocation.
+- Unique category identifiers.
+- Unique product SKU.
+- Nonnegative stock.
+- reserved quantity never exceeds onHand.
+- One eligible active reservation per order.
+- Inventory movement reconciliation.
+- Singleton store settings.
+- Immutable order pricing and address snapshots.
+- Consistent order status history.
+- Unique payment provider references.
+- Correct primary payment behavior.
+- Idempotent refunds.
+- Unique webhook identifiers.
+- One eligible active assignment per order.
+- One active delivery trip per courier.
+- Assignment-specific decline records.
+- Correct OTP version and invalidation.
+- Chat message deduplication.
+- Monotonic chat read progress.
+- Private notification ownership.
+- Durable outbox identity.
+- Append-only audit behavior.
+- Worker lease protection.
+
+Run explain execution statistics for representative:
+
+- Catalog query
+- Order list
+- Offer queue
+- Chat pagination
+- Earnings report
+
+Record actual query plans and observed performance.
+
+Do not create arbitrary additional indexes.
+
+------------------------------------------------------------
+TASK 10 — STOCK AND CHECKOUT CONCURRENCY TESTS
+------------------------------------------------------------
+
+Implement all cases from TQS §22.
+
+Required:
+
+RACE-01
+RACE-02
+RACE-03
+RACE-04
+RACE-05
+RACE-06
+
+Use the exact procedures from TQS.
+
+Include applicable concurrent behavior:
+
+- Multiple customers reserving the last available units.
+- Simultaneous checkout requests.
+- Duplicate checkout submissions.
+- Multi-item reservation failure.
+- Inventory adjustment during reservation.
+- Reservation expiry racing payment confirmation.
+- Cancellation racing an eligible fulfillment operation.
+
+Use the individual TQS case definitions as the authority for case mapping.
+
+Run at least 20 repeated barrier-based tests for each applicable race according to TQS §35.
+
+After every iteration verify:
+
+- Zero overselling.
+- No negative available inventory.
+- No partial multi-product reservation.
+- No duplicate reservation.
+- No duplicate inventory movement.
+- No repeated stock release.
+- No duplicate order creation for a replayed command.
+- No inconsistent order history.
+- No incorrect payment transition.
+
+Use a real MongoDB replica set.
+
+Collect actual database assertions after every run.
+
+------------------------------------------------------------
+TASK 11 — PAYMENT AND REFUND INTEGRITY TESTS
+------------------------------------------------------------
+
+Implement all TQS §23 cases.
+
+PAY-01 through PAY-07
+
+Use Stripe test mode and existing deterministic provider adapters.
+
+Verify:
+
+- Valid online checkout.
+- Successful verified Stripe payment.
+- COD order behavior.
+- Invalid webhook signature rejection.
+- Duplicate webhook handling.
+- Out-of-order webhook handling.
+- Wrong amount handling.
+- Wrong currency handling.
+- Unpaid checkout return handling.
+- Expired payment sessions.
+- Payment retry.
+- Late successful payment.
+- Excess successful payment.
+- Payment and reservation expiry race.
+- Payment and cancellation race.
+- Refund submission.
+- Refund retry.
+- Lost refund response.
+- Failed refund reconciliation.
+- Duplicate refund prevention.
+
+Required invariants:
+
+- Payment success is established through approved verified provider logic.
+- Browser redirects cannot independently mark an order as paid.
+- Repeated provider events never duplicate financial effects.
+- Unknown provider outcomes are reconciled.
+- Original provider idempotency keys remain stable.
+- One eligible primary payment remains authoritative.
+- Late and excess receipts follow approved refund obligations.
+- Inventory and payment state remain consistent.
+- Dashboard values reconcile with verified financial records.
+
+Never use live Stripe credentials.
+
+Never process a real financial transaction.
+
+------------------------------------------------------------
+TASK 12 — DISPATCH AND PHYSICAL CUSTODY TESTS
+------------------------------------------------------------
+
+Implement all TQS §24 cases.
+
+DSP-01 through DSP-06
+
+Verify:
+
+- Two eligible delivery partners claiming the same offer.
+- One delivery partner claiming two different offers concurrently.
+- Offer expiration.
+- Offer decline.
+- Redispatch.
+- Assignment revocation.
+- Assignment replacement.
+- Pickup authorization.
+- Delivery start authorization.
+- Delivery failure.
+- Physical custody resolution.
+- Returned inventory disposition.
+- Eligible restocking.
+- Damaged inventory handling.
+- Suspended delivery partner with unresolved custody.
+
+Required invariants:
+
+- Only one delivery partner successfully claims an eligible offer.
+- A delivery partner cannot hold multiple active trips.
+- A revoked delivery partner loses applicable permissions.
+- Expired offers cannot be claimed.
+- Stale assignment commands cannot overwrite current assignment state.
+- Pickup and delivery require the correct authorized assignment.
+- Post-pickup cancellation follows approved restrictions.
+- Failed delivery does not automatically restore stock without custody resolution.
+- Failed and revoked delivery attempts do not produce earned payout.
+
+Verify related:
+
+- Order history
+- Inventory movements
+- Assignment records
+- Courier activity lock
+- Notifications
+- Audit evidence
+- Outbox events
+
+------------------------------------------------------------
+TASK 13 — OTP AND FINAL DELIVERY SETTLEMENT TESTS
+------------------------------------------------------------
+
+Implement all TQS §25 cases.
+
+OTP-01 through OTP-06
+
+Verify:
+
+- OTP generation through the approved delivery lifecycle.
+- OTP available only to the authorized customer.
+- Unauthorized customer access denied.
+- Delivery partner cannot retrieve the customer's OTP.
+- Admin cannot bypass OTP.
+- Wrong OTP rejection.
+- Expired OTP rejection.
+- Attempt limit enforcement.
+- OTP regeneration.
+- Old OTP invalidation.
+- OTP replay rejection.
+- Concurrent verification.
+- Delivery completion.
+- COD payment confirmation.
+- Prepaid order completion.
+- Assignment completion.
+- Courier activity lock release.
+- Earned payout calculation.
+- Final notification.
+- Tracking termination.
+- Chat closure according to approved rules.
+
+Required transaction invariants:
+
+A successful completion must atomically preserve all required:
+
+- Order state
+- Assignment state
+- Payment state
+- OTP consumption
+- Delivery completion timestamp
+- Historical payout snapshot
+- Status history
+- Audit evidence
+- Durable notifications and outbox records
+
+Verify that repeated confirmation cannot create:
+
+- Duplicate COD collection
+- Duplicate delivery completion
+- Duplicate payout
+- Duplicate notification
+- Duplicate financial effects
+
+Never reveal OTP values in test reports, runtime logs or audit records.
+
+------------------------------------------------------------
+TASK 14 — SOCKET.IO INTEGRATION AND RECOVERY TESTS
+------------------------------------------------------------
+
+Implement all TQS §26 cases.
+
+SOCK-01 through SOCK-08
+
+Use independent authenticated Socket.io clients.
+
+Verify all 15 approved event contracts.
+
+Test:
+
+- Valid authenticated connection.
+- Invalid authentication rejection.
+- Expired socket authorization.
+- Revoked session handling.
+- Authorized room membership.
+- Cross-account isolation.
+- Delivery partner eligibility.
+- Assignment-scoped room access.
+- Former courier permission removal.
+- Correct delivery offer audience.
+- Correct customer tracking audience.
+- GPS stream epoch handling.
+- Out-of-order GPS updates.
+- Duplicate GPS updates.
+- Configured location update limits.
+- Stale location handling.
+- Chat persistence.
+- Duplicate chat message handling.
+- Chat acknowledgment.
+- Read-state progression.
+- Private notification delivery.
+- Order status event ordering.
+- Reconnect behavior.
+- REST recovery after missed events.
+- Listener cleanup after logout.
+
+Verify:
+
+- Unauthorized sockets receive no private payloads.
+- Customer A cannot receive Customer B's events.
+- Previous assignment participants cannot observe a replacement assignment.
+- Duplicate events do not duplicate visible business effects.
+- GPS disconnection does not cancel an active trip.
+- Missing Socket.io events recover using authoritative REST data.
+
+Do not implement an unrelated realtime protocol.
+
+------------------------------------------------------------
+TASK 15 — WORKER RELIABILITY AND OPERATIONAL TESTS
+------------------------------------------------------------
+
+Rerun and integrate all Stage 16 operational tests.
+
+Follow TQS §27.
+
+OPS-01
+Crash after database commit before broadcast.
+
+OPS-02
+Two workers, lease expiry and stale worker completion.
+
+OPS-03
+Database outage, provider outage and exhausted retries.
+
+OPS-04
+Interruption during reservation, offer and refund processing.
+
+OPS-05
+Abandoned media cleanup and historical media preservation.
+
+OPS-06
+Approved retention and unresolved record protection.
+
+OPS-07
+Operational reconciliation and integrity detection.
+
+Verify:
+
+- Worker restart recovery.
+- Stable operation keys.
+- Atomic work claiming.
+- Lease renewal.
+- Stale worker protection.
+- Bounded retries.
+- Dead-letter visibility.
+- Audit evidence.
+- No duplicate financial effects.
+- No repeated stock release.
+- No unauthorized recovery action.
+- Correct notification recovery.
+- Correct provider reconciliation.
+
+Use isolated fixtures and approved failure simulation.
+
+Never interrupt a production worker.
+
+------------------------------------------------------------
+TASK 16 — SECURITY AND PRIVACY VERIFICATION
+------------------------------------------------------------
+
+Implement the approved defensive verification cases from TQS §28.
+
+SEC-01 through SEC-07
+
+Use only the isolated project test environment, approved fixtures and existing testing infrastructure.
+
+A. AUTHENTICATION
+
+Verify:
+
+- Password handling follows approved requirements.
+- Account verification is enforced where required.
+- Authentication errors do not disclose unnecessary account information.
+- Suspended accounts lose access.
+- Session expiration is enforced.
+- Session revocation is enforced.
+- Password recovery follows approved token lifetime and single-use rules.
+- OAuth account linking follows approved explicit ownership rules.
+- Last-admin protection remains effective.
+
+B. AUTHORIZATION
+
+Verify the complete role matrix.
+
+Guest:
+Public resources only.
+
+Customer:
+Own permitted account, cart, order, payment, tracking, chat and notification resources.
+
+Admin:
+Approved administrative operations.
+
+Delivery:
+Eligible offers, authorized assignments, own trip and own earnings.
+
+Use controlled negative fixtures to verify that unauthorized requests are denied without state changes.
+
+C. REQUEST PROTECTION
+
+Verify existing protections for:
+
+- CSRF-sensitive commands
+- Trusted request origins
+- Approved CORS rules
+- Input validation
+- Output encoding
+- Safe rendering of user-generated content
+- Rejection of unsupported query operators
+- Rate-limit behavior
+- Approved request-size limits
+
+D. PAYMENT AND WEBHOOK SAFETY
+
+Verify:
+
+- Approved Stripe signature validation.
+- Correct raw request body handling.
+- Provider event deduplication.
+- Payment amount verification.
+- Currency verification.
+- No trusted client-provided payment success.
+- No exposure of payment secrets.
+
+E. MEDIA UPLOAD SAFETY
+
+Verify:
+
+- Authorized upload access.
+- Approved media types.
+- Approved file size restrictions.
+- Existing Cloudinary signing rules.
+- Safe asset ownership.
+- No unapproved public write access.
+- Approved cleanup behavior.
+
+F. OTP AND PRIVATE DATA
+
+Verify:
+
+- No OTP in logs.
+- No OTP in notification body.
+- No OTP in Socket.io delivery payload.
+- No OTP in audit history.
+- No private address in general courier offers.
+- No exact location outside permitted tracking scope.
+- No private chat exposure to unauthorized administrators.
+- No sensitive credentials in client bundles.
+
+G. DEPENDENCY AND SECRET REVIEW
+
+Use existing approved dependency and secret scanning scripts.
+
+Review:
+
+- Package lockfile
+- Environment variable exposure
+- Public client configuration
+- Build output
+- Redacted logs
+- Test artifacts
+- Documentation
+
+Do not print actual discovered secrets.
+
+If a secret is found, report the affected file and variable name with its value redacted. Document the required remediation.
+
+Do not perform external security probing or test third-party systems.
+
+Resolve all verified critical or high security and integrity defects within the repository.
+
+------------------------------------------------------------
+TASK 17 — VERIFY ALL 46 UI SCREEN IDENTIFIERS
+------------------------------------------------------------
+
+Follow UXD and TQS §§29–33.
+
+Test every approved screen identifier.
+
+A. ACCOUNT AND SHARED SCREENS
+
+UI-A01
+UI-A02
+UI-A03
+UI-A04
+UI-A05
+UI-A06
+UI-A07
+UI-A08
+UI-A09
+
+Total: 9
+
+B. CUSTOMER SCREENS
+
+UI-C01
+UI-C02
+UI-C03
+UI-C04
+UI-C05
+UI-C06
+UI-C07
+UI-C08
+UI-C09
+UI-C10
+UI-C11
+UI-C12
+
+Total: 12
+
+C. ADMIN SCREENS
+
+UI-M01
+UI-M02
+UI-M03
+UI-M04
+UI-M05
+UI-M06
+UI-M07
+UI-M08
+UI-M09
+UI-M10
+UI-M11
+UI-M12
+UI-M13
+UI-M14
+UI-M15
+UI-M16
+UI-M17
+UI-M18
+
+Total: 18
+
+D. DELIVERY PARTNER SCREENS
+
+UI-D01
+UI-D02
+UI-D03
+UI-D04
+UI-D05
+UI-D06
+UI-D07
+
+Total: 7
+
+TOTAL APPROVED UI IDENTIFIERS: 46
+
+Resolve the exact screen names and routes from UXD.
+
+Do not invent separate pages for identifiers implemented as approved dialogs, shared screens or combined views.
+
+For every applicable screen verify:
+
+- Correct route.
+- Correct role authorization.
+- Correct navigation.
+- Correct API integration.
+- Correct form validation.
+- Correct loading behavior.
+- Correct empty state.
+- Correct error state.
+- Retry behavior.
+- Correct disabled controls.
+- Duplicate submission prevention.
+- Success feedback.
+- Responsive layout.
+- Keyboard accessibility.
+- Browser refresh.
+- Browser Back.
+- Slow network.
+- Session expiration.
+- Wrong-role access.
+- No unresolved placeholder content.
+- No hardcoded demonstration data.
+
+Fix verified defects without redesigning the entire application.
+
+------------------------------------------------------------
+TASK 18 — RESPONSIVE DESIGN AND ACCESSIBILITY
+------------------------------------------------------------
+
+Follow TQS §34.
+
+Required cases:
+
+UX-01 through UX-06
+
+A. RESPONSIVE VIEWPORT TESTS
+
+Test at these exact CSS viewport widths:
+
+320px
+375px
+640px
+1024px
+1440px
+
+Verify:
+
+- No unintended horizontal scrolling.
+- No clipped text.
+- No unreachable action buttons.
+- No overlapping content.
+- No broken navigation.
+- Correct table overflow behavior.
+- Stable map layouts.
+- Responsive charts.
+- Usable dialogs.
+- Usable checkout actions.
+- Usable mobile delivery controls.
+
+B. KEYBOARD ACCESSIBILITY
+
+Verify keyboard-only completion of:
+
+- Login
+- Catalog interaction
+- Checkout
+- Admin dispatch
+- OTP verification
+
+Check:
+
+- Logical tab order
+- Visible focus
+- Dialog focus management
+- Escape behavior
+- Focus restoration
+- Accessible form submission
+- Accessible error messages
+
+C. WCAG 2.2 AA CORE FLOWS
+
+Run axe-core checks on all rendered screen identifiers where supported.
+
+Perform the applicable manual accessibility checks.
+
+Verify:
+
+- Accessible input labels.
+- Error associations.
+- Screen reader announcements.
+- Accessible status updates.
+- Informative alternative text.
+- Chart table alternatives.
+- Map textual alternatives.
+- Correct document headings.
+- Accessible navigation.
+- Accessible dialogs.
+
+D. CONTRAST AND INTERACTION
+
+Verify:
+
+- Normal text contrast target of 4.5:1.
+- Large text contrast target of 3:1.
+- Applicable UI component contrast of 3:1.
+- Preferred 44px touch targets.
+- Zoom and reflow.
+- Reduced-motion support where applicable.
+- Status information is understandable without color alone.
+
+E. BROWSER COMPATIBILITY
+
+Test where available:
+
+- Chromium
+- Firefox
+- WebKit
+
+Required physical-device verification:
+
+- Android Chrome
+- iOS Safari
+
+Verify:
+
+- Foreground GPS permission accepted.
+- GPS permission denied.
+- Browser backgrounding.
+- Screen locking.
+- Reconnection.
+- Stale tracking indicator.
+- Foreground tracking recovery.
+
+Do not claim physical-device verification based only on browser emulation.
+
+Do not require unsupported continuous background GPS behavior.
+
+F. DEGRADED NETWORK CONDITIONS
+
+Verify:
+
+- Slow connection.
+- Intermittent network.
+- Temporary Socket.io disconnection.
+- Map tile failure.
+- Media loading failure.
+- Temporary API failure.
+
+Expected:
+
+- Actionable error feedback.
+- No blank application.
+- Valid cart state preserved.
+- Safe retry behavior.
+- Approved manual map pin fallback or clear checkout blocking.
+- No duplicate financial commands.
+
+------------------------------------------------------------
+TASK 19 — PERFORMANCE AND LOAD VERIFICATION
+------------------------------------------------------------
+
+Follow PRD performance requirements, DRP Stage 17 and TQS §35.
+
+Use the approved Stage 00 decision D-05.
+
+Do not execute uncontrolled load against production or third-party providers.
+
+A. STOREFRONT PERFORMANCE
+
+Target:
+
+p75 First Contentful Paint ≤ 2 seconds
+
+Use the agreed mobile 4G profile.
+
+Perform:
+
+- 30 cold navigations across 3 runs.
+- Controlled cache conditions.
+- Consistent device profile.
+- Consistent dataset.
+- Recorded browser version.
+
+Capture:
+
+- Actual FCP values
+- p75 FCP
+- Run count
+- Browser
+- Environment
+- Dataset
+- Relevant trace evidence
+
+B. CATALOG API PERFORMANCE
+
+Target:
+
+p95 warm catalog latency ≤ 200 ms
+
+Measure:
+
+- Catalog list
+- Search
+- Approved filters
+- Pagination
+
+Record:
+
+- Server-side latency
+- End-to-end latency
+- p50
+- p95
+- p99
+- Error rate
+- Database query plan
+- Database connection utilization
+
+C. CONNECTED REALTIME PERFORMANCE
+
+Target:
+
+p95 connected realtime event latency ≤ 500 ms
+
+Use a synchronized clock or single measurement harness.
+
+Measure:
+
+- Emit-to-receive duration.
+- Applicable event type.
+- Connected client count.
+- Dropped events.
+- Duplicate events.
+- Reconnect behavior.
+
+Exclude GPS sampling intervals from event transmission latency.
+
+D. APPROVED LOAD PROFILE
+
+TQS proposes the following workload:
+
+- 1,000 products
+- 100 synthetic customers
+- 20 delivery partners
+- 10,000 historical orders
+
+Proposed HTTP concurrency:
+
+10 users
+25 users
+50 users
+
+Proposed Socket.io clients:
+
+10 clients
+25 clients
+50 clients
+
+Proposed execution:
+
+5-minute warm-up
+10-minute steady state per level
+
+Use this profile only when permitted by D-05 and available isolated infrastructure.
+
+If approval is unresolved, prepare a runnable configurable test harness and mark official load acceptance as Blocked.
+
+Do not claim production capacity from a small local smoke test.
+
+E. RESOURCE MONITORING
+
+Capture where supported:
+
+- CPU usage
+- Memory usage
+- Database connections
+- Database pool utilization
+- Worker queue lag
+- Request failure rate
+- Socket disconnections
+- API latency
+
+F. PERFORMANCE CORRECTIONS
+
+Where a target fails, identify the verified cause.
+
+Correct applicable issues such as:
+
+- Missing approved indexes
+- Unnecessary database queries
+- N+1 reads
+- Excessive response payloads
+- Duplicate frontend requests
+- Unnecessary component rendering
+- Incorrect cache behavior
+- Duplicate socket listeners
+- Unbounded list processing
+
+Preserve authorization and financial correctness.
+
+Never introduce unsafe caching for private data.
+
+Rerun the affected measurement after each verified correction.
+
+G. AVAILABILITY
+
+The proposed monthly availability target is 99.5%.
+
+Document the applicable monitoring configuration and evidence.
+
+A short performance run cannot establish monthly availability.
+
+Do not report monthly availability as achieved without actual monitoring history.
+
+------------------------------------------------------------
+TASK 20 — BUSINESS RULE BOUNDARY VERIFICATION
+------------------------------------------------------------
+
+Follow TQS §37.
+
+Implement and execute:
+
+BR-01 through BR-12
+
+Use the exact business rule definitions and approved values.
+
+Include applicable boundaries for:
+
+- Minimum order subtotal
+- Delivery fee thresholds
+- Free delivery threshold
+- Delivery service radius
+- Product quantities
+- Available inventory
+- Store opening and closing
+- Reservation expiry
+- Delivery offer expiry
+- OTP expiry and attempts
+- Delivery payout snapshot
+- Reporting date ranges
+
+For numeric thresholds test:
+
+- Immediately below the boundary.
+- Exactly at the boundary.
+- Immediately above the boundary.
+
+For time-based rules test:
+
+- Immediately before expiry.
+- Exactly at expiry.
+- Immediately after expiry.
+
+Use the TQS case definitions for the precise mapping.
+
+Do not silently approve proposed tax rates, business hours, delivery distances, OTP limits or other unresolved production values.
+
+------------------------------------------------------------
+TASK 21 — COMPLETE END-TO-END ACCEPTANCE TESTS
+------------------------------------------------------------
+
+Follow PRD §17 and TQS §36.
+
+Run all 12 mandatory acceptance scenarios.
+
+............................................................
+AC-01 — IDENTITY AND ACCOUNT SECURITY
+............................................................
+
+References:
+
+TC-001–017
+SEC-01–03
+
+Workflow:
+
+1. Register customer.
+2. Complete verification.
+3. Log in.
+4. Update permitted profile information.
+5. Request password recovery.
+6. Complete password reset.
+7. Verify previous session behavior.
+8. Invite staff through approved admin functionality.
+9. Complete staff activation.
+10. Verify role restrictions.
+11. Verify suspended account restrictions.
+12. Verify last-admin protection.
+
+Expected:
+
+Identity lifecycle and role authorization work according to specifications.
+
+............................................................
+AC-02 — CATALOG AND INVENTORY
+............................................................
+
+References:
+
+TC-019–032
+RACE-01–04
+
+Workflow:
+
+1. Admin creates category.
+2. Admin creates product.
+3. Admin adds inventory.
+4. Customer views product.
+5. Customer places order.
+6. Concurrent customers attempt reservation.
+7. Admin edits the product.
+8. Customer views historical receipt.
+
+Expected:
+
+Inventory remains correct and historical order snapshots remain unchanged.
+
+............................................................
+AC-03 — CART, QUOTE AND DELIVERY ELIGIBILITY
+............................................................
+
+References:
+
+UI-C01–C06
+TC-033–034
+
+Workflow:
+
+1. Search products.
+2. Filter catalog.
+3. Add products to cart.
+4. Update quantities.
+5. Refresh the application.
+6. Verify cart persistence.
+7. Select the delivery location.
+8. Obtain authoritative quote.
+9. Test closed-store behavior.
+10. Test outside-service-area behavior.
+11. Test changed pricing and requote.
+
+Expected:
+
+Checkout uses authoritative approved pricing and delivery eligibility.
+
+............................................................
+AC-04 — COD AND STRIPE CHECKOUT
+............................................................
+
+References:
+
+TC-034
+TC-040
+TC-043
+PAY-01–03
+
+Workflow:
+
+1. Complete COD checkout.
+2. Complete Stripe test checkout.
+3. Repeat a checkout submission.
+4. Process a verified provider event.
+5. Verify incorrect amount rejection.
+6. Verify invalid provider event rejection.
+
+Expected:
+
+Exactly one intended financial and inventory effect per logical operation.
+
+............................................................
+AC-05 — EXPIRY, PAYMENT RETRY AND RECONCILIATION
+............................................................
+
+References:
+
+PAY-04–07
+RACE-05
+
+Workflow:
+
+1. Create a pending payment.
+2. Exercise expiration.
+3. Retry through an approved payment workflow.
+4. Process late payment.
+5. Process excess settlement.
+6. Exercise cancellation and payment contention.
+7. Run approved reconciliation.
+
+Expected:
+
+Payments, refunds and inventory remain financially consistent.
+
+............................................................
+AC-06 — CANCELLATION AND REFUND
+............................................................
+
+References:
+
+TC-037
+TC-047–049
+DSP-03
+DSP-06
+
+Workflow:
+
+1. Cancel an eligible pre-assignment order.
+2. Revoke an eligible assignment before pickup.
+3. Verify stock restoration.
+4. Verify applicable refund processing.
+5. Attempt an unauthorized post-pickup cancellation.
+
+Expected:
+
+Cancellation, custody and refund rules remain protected.
+
+............................................................
+AC-07 — PARALLEL DELIVERY CLAIMS
+............................................................
+
+References:
+
+DSP-01–02
+
+Workflow:
+
+1. Create an eligible delivery offer.
+2. Have two couriers claim simultaneously.
+3. Have one courier claim two eligible offers concurrently.
+
+Expected:
+
+Exactly one valid assignment per order and one active trip per courier.
+
+............................................................
+AC-08 — REDISPATCH AND FAILED DELIVERY
+............................................................
+
+References:
+
+DSP-03–06
+
+Workflow:
+
+1. Expire an offer.
+2. Redispatch.
+3. Revoke an eligible assignment.
+4. Reassign.
+5. Record a delivery failure.
+6. Resolve physical custody.
+7. Apply approved inventory disposition.
+
+Expected:
+
+Assignment history and physical inventory remain consistent.
+
+............................................................
+AC-09 — LIVE DELIVERY TRACKING
+............................................................
+
+References:
+
+SOCK-01–03
+SOCK-07
+UI-C11
+
+Workflow:
+
+1. Start an authorized delivery.
+2. Allow foreground location.
+3. View tracking as the owning customer.
+4. Disconnect and reconnect.
+5. Simulate stale location.
+6. Refresh the tracking page.
+7. Attempt unauthorized tracking access.
+
+Expected:
+
+Tracking remains private, recoverable and consistent with approved foreground behavior.
+
+............................................................
+AC-10 — CUSTOMER AND COURIER CHAT
+............................................................
+
+References:
+
+TC-063–065
+SOCK-04
+SOCK-08
+
+Workflow:
+
+1. Start authorized assignment chat.
+2. Send messages.
+3. Receive acknowledgments.
+4. Retry an existing message.
+5. Refresh and recover history.
+6. Update read state.
+7. Replace or terminate the assignment.
+8. Verify former courier restrictions.
+
+Expected:
+
+Private assignment-scoped chat persists correctly without duplicate messages.
+
+............................................................
+AC-11 — OTP DELIVERY COMPLETION
+............................................................
+
+References:
+
+OTP-01–06
+
+Workflow:
+
+1. Retrieve OTP as authorized customer.
+2. Verify unauthorized access rejection.
+3. Test wrong OTP.
+4. Test expired OTP.
+5. Regenerate OTP.
+6. Verify old OTP invalidation.
+7. Complete delivery with valid OTP.
+8. Retry completion.
+9. Verify COD collection where applicable.
+10. Verify completed payout.
+
+Expected:
+
+Exactly one successful delivery completion, one applicable collection and one earned payout.
+
+............................................................
+AC-12 — NOTIFICATIONS, REPORTING AND RECOVERY
+............................................................
+
+References:
+
+TC-066–082
+OPS-01–07
+
+Workflow:
+
+1. Trigger approved business notifications.
+2. Verify private realtime delivery.
+3. Verify persistent notification history.
+4. Mark a notification as read.
+5. Verify unread count.
+6. Verify admin financial dashboard.
+7. Verify courier earnings.
+8. Change approved store settings.
+9. Verify historical snapshots remain correct.
+10. Inspect audit records.
+11. Trigger an isolated operational failure.
+12. Perform authorized recovery.
+13. Verify recovery evidence.
+
+Expected:
+
+Notifications remain private, reports reconcile, audit evidence exists and recovery produces no duplicate side effects.
+
+------------------------------------------------------------
+TASK 22 — BACKUP RESTORE AND ROLLBACK REHEARSAL
+------------------------------------------------------------
+
+Follow DVG §§18–19 and TQS §35.
+
+Operate only in an approved isolated test or staging environment.
+
+Never overwrite a live database.
+
+A. BACKUP RESTORE
+
+Prepare an approved synthetic database backup.
+
+Restore it into a separate isolated database.
+
+Verify:
+
+- All applicable collections.
+- Document counts.
+- Required indexes.
+- ObjectId references.
+- User account relationships.
+- Order snapshots.
+- Inventory counters.
+- Inventory reservation state.
+- Payment attempts.
+- Refund records.
+- Delivery assignments.
+- Notification and audit history.
+- Worker processing state.
+
+B. FINANCIAL RECONCILIATION AFTER RESTORE
+
+Compare:
+
+- Verified receipts.
+- Completed gross sales.
+- COD collections.
+- Confirmed refunds.
+- Net receipts.
+- Earned courier payout.
+- Outstanding payment operations.
+- Unresolved refund operations.
+
+Reconcile provider sandbox records using approved existing services.
+
+Do not blindly replay financial operations after restoration.
+
+C. ROLLBACK REHEARSAL
+
+Using isolated release artifacts:
+
+- Identify the existing verified application build.
+- Identify the candidate build.
+- Verify schema compatibility.
+- Rehearse returning to the previous compatible build.
+- Verify worker compatibility.
+- Verify health and readiness.
+- Verify approved smoke workflows.
+- Confirm financial consistency.
+
+Do not destructively downgrade data schemas.
+
+D. RECOVERY OBJECTIVES
+
+TQS proposes:
+
+RPO ≤ 24 hours
+RTO ≤ 4 hours
+
+Measure actual restored data age and actual recovery duration.
+
+Use approved D-05 targets for formal acceptance.
+
+Do not claim successful recovery rehearsal if backup access, artifact access or isolated infrastructure is unavailable.
+
+Document the exact missing prerequisite.
+
+------------------------------------------------------------
+TASK 23 — COMPLETE CI AND QUALITY GATES
+------------------------------------------------------------
+
+Follow TQS §39 and DVG CI requirements.
+
+Review existing CI configuration.
+
+Complete only missing approved QA checks.
+
+A. COMMIT AND PULL REQUEST CHECKS
+
+- Formatting where configured
+- ESLint
+- TypeScript checking
+- Unit tests
+- Contract validation
+- Migration and index verification
+- Existing dependency checks
+- Existing secret scanning
+- Affected negative cases
+
+B. INTEGRATION CHECKS
+
+- MongoDB replica-set integration
+- API route register
+- Role authorization matrix
+- Applicable browser workflows
+- Worker tests
+- Outbox tests
+- Affected acceptance criteria
+
+C. RELEASE CANDIDATE CHECKS
+
+- Complete API matrix
+- Complete UI matrix
+- All Socket.io contracts
+- Concurrency races
+- Provider sandbox verification
+- Worker recovery
+- Accessibility checks
+- Performance evidence
+- Full regression tests
+
+D. COVERAGE
+
+Measure actual domain service branch coverage.
+
+TQS proposes:
+
+At least 80% overall unit branch coverage.
+
+Treat the proposed percentage according to approved project decisions.
+
+Explicitly test every critical state transition branch regardless of the aggregate percentage.
+
+Do not add meaningless tests to inflate coverage.
+
+Do not enable production deployment in CI during Stage 17.
+
+------------------------------------------------------------
+TASK 24 — DEFECT CORRECTION AND REGRESSION
+------------------------------------------------------------
+
+For every verified defect:
+
+1. Assign a defect identifier.
+2. Record severity.
+3. Record specification references.
+4. Record affected files.
+5. Record reproduction steps.
+6. Record expected behavior.
+7. Record actual behavior.
+8. Add a regression test where applicable.
+9. Fix the actual root cause.
+10. Rerun the failing test.
+11. Rerun related API, UI and domain tests.
+12. Record retest evidence.
+13. Close only after successful verification.
+
+Do not classify a missing mandatory requirement as an optional cosmetic improvement.
+
+Do not waive unresolved critical or high security and integrity defects.
+
+Do not mark a test passed solely because its code exists.
+
+------------------------------------------------------------
+TASK 25 — CREATE RELEASE CANDIDATE EVIDENCE REPORT
+------------------------------------------------------------
+
+Create a Stage 17 release candidate evidence report within the existing approved documentation structure.
+
+Use a registered documentation path where one exists.
+
+The report must include:
+
+A. BUILD INFORMATION
+
+- Project name
+- Candidate reference
+- Source revision
+- Actual commit SHA where available
+- Build hash where available
+- Execution date
+- Environment
+- Runtime versions
+- Database configuration type
+- Test browser versions
+- Test provider mode
+
+B. REQUIREMENT COVERAGE
+
+- Mandatory PRD requirements
+- Applicable NFR requirements
+- API coverage out of 83 identifiers
+- UI coverage out of 46 identifiers
+- Socket.io coverage out of 15 events
+- Database coverage out of 23 collections
+- Acceptance coverage out of 12 scenarios
+
+C. TEST RESULTS
+
+For every test suite include:
+
+- Total planned
+- Passed
+- Failed
+- Blocked
+- Not Run
+- Execution duration
+- Evidence location
+
+D. PERFORMANCE RESULTS
+
+- Actual p75 FCP
+- Actual catalog p50/p95/p99
+- Actual Socket.io p95 latency
+- Error rate
+- Dataset
+- Concurrent users
+- Client count
+- Database performance
+- Worker backlog
+- Observed resource utilization
+
+E. SECURITY AND PRIVACY
+
+- Authorization verification
+- Session protection
+- Payment integrity
+- OTP privacy
+- Media validation
+- Log redaction
+- Dependency review
+- Secret review
+- Outstanding findings
+
+F. ACCESSIBILITY
+
+- Tested screens
+- Automated accessibility results
+- Manual keyboard results
+- Screen reader results
+- Browser compatibility
+- Physical device results
+- Outstanding accessibility issues
+
+G. RECOVERY EVIDENCE
+
+- Backup restore result
+- Rollback rehearsal result
+- Actual RPO
+- Actual RTO
+- Financial reconciliation result
+- Worker restart result
+
+H. DEFECT REGISTER
+
+- Defect identifier
+- Severity
+- Test reference
+- Affected requirement
+- Root cause
+- Corrective action
+- Retest result
+- Remaining risk
+
+I. RELEASE DECISION
+
+Use an evidence-based status:
+
+READY FOR G4 REVIEW
+
+All mandatory automated and manual evidence is available and passes. Required human review or signatures remain pending.
+
+G4 APPROVED
+
+Only when genuine required approval records already exist.
+
+BLOCKED
+
+A mandatory requirement failed, a release-blocking defect remains or required evidence is unavailable.
+
+Do not fabricate reviewer names, dates, signatures or approval records.
+
+============================================================
+4. Verification Checklist (Before Moving On):
+============================================================
+
+Execute all applicable verification from the monorepo root.
+
+Use existing approved project scripts.
+
+A. CLEAN INSTALLATION
+
+Run:
+
+npm ci
+
+Expected:
+
+- Lockfile installation succeeds.
+- All workspaces resolve.
+- No missing dependencies.
+- No unintended dependency changes.
+
+B. STATIC ANALYSIS
+
+Run:
+
+npm run typecheck
+
+npm run lint
+
+Expected:
+
+- Zero TypeScript errors.
+- Zero unresolved imports.
+- No newly introduced lint errors.
+- No missing workspace exports.
+- No unapproved TypeScript suppression.
+
+C. TEST DATABASE VERIFICATION
+
+Use only the isolated test database.
+
+Run:
+
+npm run db:migrate -- --plan
+
+npm run db:migrate -- --apply
+
+npm run db:verify
+
+Repeat:
+
+npm run db:migrate -- --apply
+
+Expected:
+
+- All required indexes exist.
+- No duplicate indexes.
+- Migration is idempotent.
+- Existing validation rules remain enabled.
+- Replica-set transactions work.
+- All 23 collection definitions are accounted for.
+
+D. UNIT AND INTEGRATION TESTS
+
+Run:
+
+npm run test:unit
+
+npm run test:integration
+
+Expected:
+
+- Domain unit tests pass.
+- Database transaction tests pass.
+- API contract tests pass.
+- Worker tests pass.
+- Financial integrity tests pass.
+- Concurrency tests pass.
+- Socket.io integration tests pass.
+
+Use the configured test runner's existing coverage command to obtain actual coverage.
+
+E. BUILD VERIFICATION
+
+Run:
+
+npm run build
+
+Verify the workspace builds individually where configured:
+
+npm run build --workspace=apps/web
+
+npm run build --workspace=apps/realtime
+
+Expected:
+
+- Next.js build succeeds.
+- Realtime service build succeeds.
+- No invalid server/client imports.
+- No browser-only API usage during server rendering.
+- No unresolved packages.
+- No broken dynamic route parameters.
+- No Leaflet server-rendering failure.
+- No environment secrets exposed in the browser build.
+
+F. DEVELOPMENT SERVICES
+
+Terminal 1:
+
+npm run dev:web
+
+Terminal 2:
+
+npm run dev:realtime
+
+Use the configured test environment.
+
+Verify:
+
+GET /api/health/live
+
+Expected:
+
+HTTP 200
+
+{
+  "status": "ok"
+}
+
+GET /api/health/ready
+
+Expected:
+
+HTTP 200
+
+{
+  "status": "ready"
+}
+
+Preserve their exact approved infrastructure response conventions.
+
+G. BROWSER END-TO-END TESTS
+
+Run:
+
+npm run test:e2e
+
+Use the existing configured Playwright projects.
+
+Verify applicable:
+
+- Chromium
+- Firefox
+- WebKit
+- Mobile emulation
+
+Capture approved redacted traces or screenshots for failures.
+
+H. SECURITY VERIFICATION
+
+Run:
+
+npm run security:scan
+
+Run existing approved dependency and secret verification commands.
+
+Do not install unapproved scanning tools.
+
+Do not use automatic destructive dependency upgrades.
+
+I. ADDITIONAL STAGE 17 COMMANDS
+
+Inspect package.json for existing scripts covering:
+
+- OpenAPI generation
+- OpenAPI validation
+- Socket.io contract validation
+- Requirement traceability checks
+- Race tests
+- Worker fault injection
+- Accessibility testing
+- Performance testing
+- Coverage generation
+- Release candidate reporting
+
+Reuse existing scripts.
+
+Where an approved check is missing, implement it using the existing approved tooling and naming conventions.
+
+Include its exact runnable command in the final report.
+
+Do not claim a nonexistent command was executed.
+
+J. MANUAL FULL PROJECT SMOKE TEST
+
+Use four separate authenticated browser profiles.
+
+Profile 1:
+Customer C1
+
+Profile 2:
+Admin A1
+
+Profile 3:
+Delivery partner D1
+
+Profile 4:
+Delivery partner D2
+
+Perform the complete workflow below.
+
+STEP 1 — ADMIN SETUP
+
+- Log in as Admin.
+- Configure approved store settings.
+- Create or select an active category.
+- Create or select an active product.
+- Confirm available inventory.
+
+STEP 2 — CUSTOMER SHOPPING
+
+- Log in as Customer C1.
+- Browse the catalog.
+- Search products.
+- Add product to cart.
+- Update quantity.
+- Refresh the page.
+- Verify persistence.
+
+STEP 3 — CHECKOUT
+
+- Select a valid delivery location.
+- Obtain a quote.
+- Choose COD.
+- Place the order.
+- Confirm the order appears in customer history.
+- Verify inventory behavior.
+
+STEP 4 — ADMIN FULFILLMENT
+
+- Open admin orders.
+- Locate the new order.
+- Perform approved confirmation and preparation transitions.
+- Mark the order ready for pickup.
+- Create an eligible delivery offer.
+
+STEP 5 — DELIVERY CLAIM
+
+- Make D1 and D2 eligible.
+- Verify both receive the permitted delivery offer.
+- Attempt a simultaneous claim.
+- Confirm exactly one successful claimant.
+- Confirm the unsuccessful courier cannot perform trip operations.
+
+STEP 6 — PICKUP AND TRACKING
+
+- Perform approved pickup.
+- Start delivery.
+- Enable foreground GPS.
+- Open customer live tracking.
+- Verify location updates.
+- Refresh the customer page.
+- Verify tracking recovery.
+
+STEP 7 — CHAT
+
+- Send a customer message.
+- Receive it as the assigned delivery partner.
+- Reply from the delivery partner.
+- Refresh and recover history.
+- Verify unauthorized D2 access is denied.
+
+STEP 8 — DELIVERY COMPLETION
+
+- Retrieve the OTP as Customer C1.
+- Enter an incorrect OTP once.
+- Verify rejection.
+- Enter the valid OTP.
+- Complete delivery.
+- Verify COD collection.
+- Verify order status.
+- Verify assignment completion.
+- Verify tracking closure.
+- Verify chat closure rules.
+
+STEP 9 — REPORTING
+
+- Open delivery earnings.
+- Verify earned payout.
+- Open admin analytics.
+- Verify completed gross sales.
+- Verify COD collection.
+- Verify net receipts.
+- Verify courier earnings.
+
+STEP 10 — NOTIFICATIONS AND AUDIT
+
+- Verify customer notices.
+- Verify applicable delivery notifications.
+- Mark notification as read.
+- Verify unread count.
+- Open admin audit.
+- Verify required privileged actions.
+
+STEP 11 — ONLINE PAYMENT
+
+Repeat an independent checkout using Stripe test mode.
+
+Verify:
+
+- Verified payment confirmation.
+- Correct inventory handling.
+- Existing cancellation rules.
+- Approved refund processing.
+- Correct financial reporting.
+
+STEP 12 — OPERATIONAL RECOVERY
+
+Use an isolated failed operation fixture.
+
+- Open /admin/recovery.
+- Inspect the safe failure reason.
+- Perform an eligible authorized retry.
+- Verify accepted recovery.
+- Verify worker completion.
+- Verify corresponding audit evidence.
+- Verify no duplicate financial effects.
+
+K. FINAL STAGE 17 EXIT GATE
+
+All applicable checks below must have evidence.
+
+ARCHITECTURE AND BUILD
+
+[ ] Existing architecture matches the approved TAD.
+[ ] Strict TypeScript passes.
+[ ] ESLint passes.
+[ ] Web production build passes.
+[ ] Realtime production build passes.
+[ ] No missing imports.
+[ ] No incomplete mandatory implementation.
+[ ] No unapproved dependencies.
+
+CONTRACT COVERAGE
+
+[ ] All 83 ASD identifiers accounted for.
+[ ] All applicable API contracts tested.
+[ ] Optional API-083 status verified.
+[ ] Executable OpenAPI 3.1 generated.
+[ ] OpenAPI validation passes.
+[ ] All 15 Socket.io events accounted for.
+[ ] Socket.io schema registry generated.
+[ ] No undocumented business endpoints.
+[ ] All 46 UI identifiers accounted for.
+[ ] All 23 database collections verified.
+
+FUNCTIONAL AND INTEGRITY
+
+[ ] TC-001–083 applicable cases pass.
+[ ] RACE-01–06 pass.
+[ ] PAY-01–07 pass.
+[ ] DSP-01–06 pass.
+[ ] OTP-01–06 pass.
+[ ] SOCK-01–08 pass.
+[ ] OPS-01–07 pass.
+[ ] SEC-01–07 pass.
+[ ] UX-01–06 pass.
+[ ] BR-01–12 pass.
+[ ] All AC-01–12 workflows pass.
+[ ] No inventory overselling.
+[ ] No duplicate financial effects.
+[ ] No duplicate active trips.
+[ ] No OTP bypass.
+[ ] No unauthorized private data exposure.
+
+PERFORMANCE AND ACCESSIBILITY
+
+[ ] Actual p75 FCP measured against 2-second target.
+[ ] Actual warm catalog p95 measured against 200-ms target.
+[ ] Actual realtime p95 measured against 500-ms target.
+[ ] Approved load profile executed.
+[ ] Required concurrency repetitions pass.
+[ ] Responsive layouts verified.
+[ ] Keyboard accessibility verified.
+[ ] Applicable WCAG 2.2 AA checks completed.
+[ ] Real Android foreground checks completed.
+[ ] Real iOS foreground checks completed.
+[ ] Degraded network behavior verified.
+
+RECOVERY AND RELEASE
+
+[ ] Backup restore rehearsal completed.
+[ ] Rollback rehearsal completed.
+[ ] Financial reconciliation completed.
+[ ] Recovery evidence recorded.
+[ ] No unresolved critical security or integrity defects.
+[ ] No unresolved high security or integrity defects.
+[ ] All mandatory PRD requirements pass.
+[ ] Traceability matrix completed.
+[ ] Defect register completed.
+[ ] Release candidate evidence report completed.
+[ ] Required human approvals accurately recorded or pending.
+[ ] PROJECT_MEMORY.md updated.
+
+If a mandatory check fails or cannot be executed, the release candidate remains blocked for that check.
+
+Never mark the entire project production-ready based solely on a successful build.
+
+============================================================
+5. `PROJECT_MEMORY.md` Update Instruction:
+============================================================
+
+Update the existing root PROJECT_MEMORY.md.
+
+Preserve previous stage history.
+
+Do not delete existing implementation records.
+
+A. ARCHITECTURE & CONVENTIONS
+
+Record:
+
+- Verified monorepo structure.
+- Actual pinned versions.
+- Existing TypeScript configuration.
+- Existing database conventions.
+- Existing authentication configuration.
+- Existing testing architecture.
+- Existing provider test configuration.
+- Contract generation mechanism.
+- Test fixture isolation.
+- Release verification conventions.
+
+B. FILE REGISTRY
+
+Register every created or modified file.
+
+For each file include:
+
+- Exact relative path
+- Created or modified
+- One-line responsibility
+
+Include:
+
+- Unit tests
+- Integration tests
+- API contract tests
+- Socket.io tests
+- Concurrency tests
+- Worker tests
+- Browser tests
+- Accessibility tests
+- Performance tests
+- Fixture factories
+- OpenAPI specification
+- Socket.io schema registry
+- Verification scripts
+- Corrected implementation files
+- QA documentation
+- Release evidence reports
+
+C. DATABASE REGISTRY
+
+Verify and update all 23 existing database collection entries.
+
+Record:
+
+- Exact collection name
+- Mongoose model
+- Key fields
+- ObjectId references
+- Unique indexes
+- Compound indexes
+- Partial indexes
+- Approved TTL behavior
+- Migration status
+- Integrity verification status
+
+Do not add an unapproved collection.
+
+D. API & REALTIME REGISTRY
+
+Update the registry for:
+
+- All 83 ASD identifiers.
+- Actual implemented METHOD /path.
+- Applicable role requirements.
+- Contract verification status.
+- Optional API-083 configuration.
+- All 15 approved Socket.io events.
+- Event authorization.
+- Event schema validation status.
+- OpenAPI specification location.
+- Socket.io registry location.
+
+Preserve required environment variable names.
+
+Never record credential values.
+
+E. UI REGISTRY
+
+Update all 46 approved UI identifiers.
+
+Record:
+
+- Screen identifier
+- Exact route or approved presentation
+- Authorized role
+- Supporting APIs
+- Automated test reference
+- Responsive verification
+- Accessibility verification
+- Outstanding issues
+
+F. QA VERIFICATION REGISTRY
+
+Record actual results for:
+
+- Unit tests
+- Integration tests
+- API contract tests
+- Socket.io tests
+- Browser E2E tests
+- Worker tests
+- Security tests
+- Accessibility tests
+- Performance tests
+- Concurrency tests
+- Database verification
+- Provider sandbox tests
+- Backup restore
+- Rollback rehearsal
+
+Include:
+
+- Actual executed command
+- Execution date
+- Passed count
+- Failed count
+- Blocked count
+- Not Run count
+- Actual coverage where available
+- Evidence path
+
+G. DEFECT REGISTRY
+
+Record:
+
+- Defect ID
+- Severity
+- Affected requirement
+- Root cause
+- Affected files
+- Fix summary
+- Regression test
+- Retest outcome
+- Remaining risk
+
+H. RELEASE CANDIDATE REGISTRY
+
+Record:
+
+- Actual source revision
+- Actual build hash where available
+- Candidate status
+- G4 verification status
+- Outstanding mandatory verification
+- Pending approval decisions
+- Release blockers
+- Evidence report location
+- Traceability matrix location
+- Operational runbook location
+
+I. PROGRESS TRACKER
+
+Preserve actual completion status of Stages 00–16.
+
+Update:
+
+Stage 17 — Integrated QA and Release Candidate
+
+Use one accurate status:
+
+COMPLETED — G4 APPROVED
+
+or:
+
+IMPLEMENTED — G4 REVIEW PENDING
+
+or:
+
+VERIFICATION PENDING
+
+or:
+
+BLOCKED — FIX REQUIRED
+
+Next pending stage:
+
+Stage 18 — Deployment, Launch and Stabilization
+
+Do not start Stage 18.
+
+Within your final response, provide:
+
+1. Complete project verification summary.
+2. Created files.
+3. Modified files.
+4. Defects discovered.
+5. Defects successfully fixed.
+6. Remaining defects.
+7. API coverage out of 83.
+8. UI coverage out of 46.
+9. Socket.io coverage out of 15.
+10. Database coverage out of 23.
+11. Acceptance criteria coverage out of 12.
+12. Actual automated test results.
+13. Actual build results.
+14. Actual performance measurements.
+15. Security and privacy verification results.
+16. Accessibility verification results.
+17. Backup and rollback rehearsal status.
+18. OpenAPI specification location.
+19. Socket.io schema registry location.
+20. Traceability matrix location.
+21. Release candidate evidence report location.
+22. Exact commands for remaining verification.
+23. PROJECT_MEMORY.md update confirmation.
+24. Final G4 release candidate recommendation.
+
+Keep the implementation focused on verified defects and missing QA coverage.
+
+Do not rewrite working functionality.
+
+Do not perform production deployment.
+
+Do not begin Stage 18.
+
+Begin by reading PROJECT_MEMORY.md, reviewing the complete repository and comparing the existing application against all eight engineering documents.
+
+Then implement Stage 17 completely, execute every available verification, correct verified defects and provide accurate release candidate evidence.

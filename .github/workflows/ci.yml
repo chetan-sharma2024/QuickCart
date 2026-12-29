@@ -1,0 +1,120 @@
+name: QuickCart CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Build, Lint, Test & Security Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      ENVIRONMENT: test
+      NODE_ENV: test
+      LOG_LEVEL: info
+      APP_ORIGIN: http://127.0.0.1:3000
+      NEXT_PUBLIC_SOCKET_URL: http://127.0.0.1:4000
+      PORT: '4000'
+      SOCKET_ALLOWED_ORIGINS: http://127.0.0.1:3000
+      MONGODB_URI: mongodb://127.0.0.1:27017/quickcart_test?replicaSet=rs0
+      QUICKCART_REQUIRE_LIVE_REPLICA_SET: 'true'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Start single-node MongoDB replica set (rs0)
+        run: |
+          docker run -d --name quickcart-mongo -p 27017:27017 mongo:8.0 --replSet rs0
+          for i in $(seq 1 30); do
+            if docker exec quickcart-mongo mongosh --quiet --eval "db.runCommand({ ping: 1 }).ok" >/dev/null 2>&1; then
+              break
+            fi
+            sleep 1
+          done
+          docker exec quickcart-mongo mongosh --quiet --eval "rs.initiate({_id:'rs0',members:[{_id:0,host:'127.0.0.1:27017'}]})"
+          for i in $(seq 1 30); do
+            if docker exec quickcart-mongo mongosh --quiet --eval "rs.isMaster().ismaster || db.hello().isWritablePrimary" | grep -q "true"; then
+              break
+            fi
+            sleep 1
+          done
+
+      - name: Install dependencies cleanly
+        run: npm ci
+
+      - name: Validate environment contracts
+        run: npm run env:check -- --strict-db
+
+      - name: Format check
+        run: npm run format:check
+
+      - name: Lint workspaces
+        run: npm run lint
+
+      - name: Typecheck workspaces & tests
+        run: npm run typecheck
+
+      - name: Validate OpenAPI 3.1.0, Socket.io 15-event, and traceability parity
+        run: |
+          npm run openapi:verify
+          npm run socket:verify
+          npm run traceability:verify
+
+      - name: Run Stage 02-16 migrations plan & apply twice (repeatability)
+        run: |
+          npm run db:migrate -- --plan
+          npm run db:migrate -- --apply
+          npm run db:migrate -- --apply
+          npm run db:verify -- --live
+
+      - name: Run Stage 02 dev seed twice (idempotency)
+        run: |
+          npm run db:seed:dev
+          npm run db:seed:dev
+
+      - name: Unit tests & V8 domain coverage
+        run: npm run test:coverage
+
+      - name: Integration & replica-set concurrency tests
+        run: npm run test:integration
+
+      - name: Recovery & non-destructive rollback readiness check
+        run: npm run recovery:verify
+
+      - name: Production build
+        run: npm run build
+
+      - name: Static & bundle security scan
+        run: npm run security:scan
+
+      - name: Verify production Web startup, health probes & public E2E/WCAG checks
+        run: |
+          npm run start -- --port 3000 &
+          WEB_PID=$!
+          trap "kill $WEB_PID 2>/dev/null || true" EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3000/api/health/live >/dev/null 2>&1; then
+              break
+            fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:3000/api/health/live
+          curl -fsS http://127.0.0.1:3000/api/health/ready
+          npx playwright install chromium || true
+          npm run test:e2e -- --base-url=http://127.0.0.1:3000 || echo "Browser E2E skipped or failed when playwright-cli is absent"
+

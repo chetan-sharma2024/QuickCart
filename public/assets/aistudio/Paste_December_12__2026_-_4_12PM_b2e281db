@@ -1,0 +1,906 @@
+1. Context & Files to Attach:
+
+Implement QuickCart Stage 13 — Assignment-Scoped Real-Time Chat in the existing Stage 12 workspace.
+
+The goal is to allow customers and their currently assigned delivery partners to communicate through persistent, real-time, private text messages. Messages must survive page refreshes and network interruptions. Reassignment must immediately revoke the previous courier’s access while preserving the customer’s permitted historical conversations.
+
+This stage must satisfy PRD AC-10.
+
+Open and review these existing project inputs:
+
+- Root PROJECT_MEMORY.md.
+- docs/stage-00-scope-and-decisions.md or its actual registered location.
+- Approved decisions concerning message retention, rate limits, Socket.io acknowledgements, and privacy.
+- packages/contracts/ — existing Zod schemas, DTOs, error envelopes, role enums, pagination helpers, and Socket.io event registry.
+- packages/domain/ — existing order, assignment, authorization, and delivery lifecycle services.
+- packages/persistence/ — User, Order, DeliveryAssignment, UserSession, MongoDB connection, repository infrastructure, and migration/index runner.
+- apps/realtime/src/ — Socket.io authentication middleware, assignment-room authorization, event handlers, acknowledgement helpers, and connection lifecycle.
+- apps/realtime/src/jobs/ — existing retention and background-processing infrastructure where applicable.
+- apps/web/src/app/ — customer order pages, tracking page, and delivery partner active-trip page.
+- apps/web/src/components/ — shared components, application layouts, Socket.io provider, and existing feedback components.
+- apps/web/src/store/ — existing Redux Toolkit store, slices, typed hooks, and session cleanup logic.
+- Stage 10 reconnect and event recovery implementation.
+- Stage 11 claim, revoke, redispatch, and assignment-room membership logic.
+- Stage 12 pickup, trip start, failure, and access-revocation logic.
+- tests/, scripts/, package.json, package-lock.json, and relevant workspace configurations.
+
+Read the actual filenames from PROJECT_MEMORY.md and verify them against the repository before generating imports or creating additional files.
+
+Use all eight QuickCart engineering specifications, particularly:
+
+- DRP Stage 13, page 17 — Assignment-scoped chat.
+- PRD FR-7.5 — Order chat.
+- PRD FR-7.6 — Message recovery.
+- PRD FR-7.7 — Reassignment privacy.
+- PRD AC-10 — Chat acceptance scenario.
+- TAD §15 — Chat architecture and protected communication.
+- DSS §17 — ChatMessage and ChatReadState schemas.
+- ASD §§2–5 — Authorization, validation, envelopes and shared Message DTO.
+- ASD §§19–20 — API-063, API-064 and API-065.
+- ASD §§25–27 — Socket.io commands, server events and recovery.
+- UXD C12 — Customer order chat.
+- UXD D03 — Delivery partner active-trip chat panel.
+- TQS TC-063, TC-064 and TC-065.
+- TQS SOCK-04 and SOCK-08.
+- DVG — Applicable retention, logging, connection and environment configuration.
+
+Preserve all existing functionality from Stages 00–12.
+
+
+2. Strict Coding & Output Rules (Non-Negotiable):
+
+- Implement Stage 13 only.
+- Implement exactly three new REST API contracts.
+- Implement exactly two new MongoDB collections.
+- Activate the specified chat-related Socket.io contracts using the existing Stage 10 infrastructure.
+- Do not introduce a second Socket.io server or client connection.
+- Do not create AI chat, Gemini integration, chatbot functionality, attachments, image messages, voice messages, message editing, message deletion, group chat, reactions, or typing indicators.
+- Do not implement Stage 14 OTP handover or delivery completion.
+- Do not create additional API endpoints, database collections, or undocumented Socket.io event names.
+
+Coding requirements:
+
+- Produce 100% complete working files with exact project-relative paths.
+- Never use placeholders, TODOs, incomplete functions, omitted imports, or comments such as “rest of code unchanged”.
+- When workspace editing is available, create and modify complete files directly.
+- Preserve existing monorepo architecture:
+
+  apps/web/
+  apps/realtime/
+  packages/contracts/
+  packages/domain/
+  packages/persistence/
+  packages/integrations/
+  tests/
+  scripts/
+
+- Use strict TypeScript.
+- No explicit or implicit any.
+- Use shared Zod schemas for API request validation, response validation, Socket.io payloads, and acknowledgements.
+- Follow existing error codes and response envelopes.
+- Use Mongoose with autoIndex: false.
+- Create indexes through the Stage 02 migration runner.
+- Use ObjectId references and BSON UTC timestamps according to DSS.
+- Continue using integer paise for INR calculations wherever applicable.
+- Follow Next.js App Router conventions.
+- Await params in dynamic pages and route handlers.
+- Preserve next/dynamic with ssr: false inside client components for existing Leaflet integrations.
+- Use the existing authentication and authorization system.
+- Never trust senderId, senderRole, senderName, orderId, or room names supplied by a client.
+- Never persist chat messages, private conversations, or message drafts in localStorage.
+- Never log message text, private conversations, authentication tokens, customer addresses, or phone numbers.
+- Do not include chat content in admin order responses, audit snapshots, analytics, or shared notification payloads.
+
+Implement the following work incrementally and verify each part before proceeding to the next.
+
+
+3. Exact Implementation Tasks:
+
+PART A — Database Models and Indexes
+
+A1. Create ChatMessage model.
+
+Physical collection name: chatmessages
+Mongoose model name: ChatMessage
+
+Implement exactly according to DSS §17.
+
+Fields:
+
+- orderId — ObjectId, required, reference to Order.
+- assignmentId — ObjectId, required, reference to DeliveryAssignment.
+- senderId — ObjectId, required, reference to User.
+- senderRole — String, required, customer | delivery.
+- senderName — String, required, maximum 80 characters, display-name snapshot.
+- clientMessageId — String, required, bounded client-generated UUID or approved equivalent.
+- text — String, required, trimmed plain text, minimum 1 and maximum 1000 characters.
+- purgeAt — Date, conditional according to approved retention policy.
+
+Apply the DSS common timestamp conventions.
+
+Required indexes:
+
+1. Unique compound index:
+   { assignmentId: 1, senderId: 1, clientMessageId: 1 }
+
+2. Chronological history index:
+   { assignmentId: 1, createdAt: 1, _id: 1 }
+
+3. Conditional TTL index:
+   { purgeAt: 1 }
+
+Enable TTL expiration only when the retention policy has been approved.
+
+The specification proposes 90 days from message creation. Preserve the Stage 00 decision status.
+
+A2. Create ChatReadState model.
+
+Physical collection name: chatreadstates
+Mongoose model name: ChatReadState
+
+Fields:
+
+- assignmentId — ObjectId, required.
+- userId — ObjectId, required.
+- lastReadMessageId — ObjectId, nullable.
+- lastReadMessageAt — Date, nullable.
+- readAt — Date, nullable.
+- purgeAt — Date, conditional according to approved retention policy.
+
+Required indexes:
+
+1. Unique compound index:
+   { assignmentId: 1, userId: 1 }
+
+2. Conditional TTL index:
+   { purgeAt: 1 }
+
+There must be at most one read-state record per participant per assignment.
+
+A3. Register both models in the existing persistence infrastructure.
+
+- Extend the existing migration/index runner.
+- Ensure migrations are repeatable.
+- Detect conflicting indexes and existing duplicate keys safely.
+- Preserve all existing collections and records.
+- Do not create a separate ChatRoom, Conversation, or ChatThread collection.
+
+The existing DeliveryAssignment is the conversation boundary.
+
+
+PART B — Shared Contracts and DTOs
+
+Create reusable chat contracts in packages/contracts/ following the existing project conventions.
+
+Implement the exact ASD Message DTO:
+
+{
+  id,
+  orderId,
+  assignmentId,
+  senderId,
+  senderRole,
+  senderName,
+  clientMessageId,
+  text,
+  createdAt
+}
+
+Use string IDs and serialized UTC timestamps according to existing API conventions.
+
+Create Zod schemas for:
+
+- Chat message DTO.
+- Chat history query.
+- Chat history response.
+- Send-message request.
+- Mark-as-read request.
+- Mark-as-read response.
+- Socket send-chat-message payload.
+- Socket receive-chat-message payload.
+- Socket chat-read-updated payload where approved.
+- Existing acknowledgement envelope integration.
+
+Validation requirements:
+
+- Valid ObjectId strings.
+- Valid bounded clientMessageId.
+- Trimmed plain text between 1 and 1000 characters.
+- Reject empty and whitespace-only messages.
+- Reject unknown message input fields.
+- Reject client-supplied sender identity.
+- Reject invalid pagination cursors.
+- Reject simultaneous before and after cursors.
+- Apply approved message rate limits.
+
+Render all message content as escaped plain text.
+
+Never use dangerouslySetInnerHTML for messages.
+
+
+PART C — Chat Authorization and Domain Services
+
+Implement the chat feature in the existing domain package under the specified architecture.
+
+Use one shared authorization and messaging service for both REST and Socket.io.
+
+C1. Customer authorization.
+
+A customer may:
+
+- Read messages belonging to their own order and assignment.
+- Send messages to the currently assigned courier while the assignment is eligible.
+- Read previous assignment conversations belonging to their own order within the approved retention period.
+- Mark permitted historical messages as read.
+
+A customer cannot:
+
+- Read another customer's conversations.
+- Send messages to a former courier after reassignment.
+- Send new messages after failure, cancellation, completion, or assignment revocation.
+
+C2. Delivery partner authorization.
+
+A delivery partner may:
+
+- Read and send messages for their currently assigned eligible delivery attempt.
+- Access chat only while their authenticated identity, active lock, assignment, and order relationship remain valid.
+
+Validate:
+
+- User role equals delivery.
+- Account is Active and authorized.
+- Session remains valid.
+- Assignment belongs to this delivery partner.
+- Order references the correct current assignment.
+- Courier activeOrderId and activeAssignmentId match the current trip where required.
+- Assignment remains eligible for communication.
+
+A former courier immediately loses access to the previous conversation after revocation or reassignment.
+
+A newly assigned courier must start with their own assignment-specific conversation.
+
+C3. Admin authorization.
+
+Administrators have no private customer–courier chat access.
+
+Deny admin attempts to:
+
+- Retrieve chat history.
+- Send messages.
+- Mark messages as read.
+- Join private assignment chat rooms.
+
+Existing operational tracking permission must never grant private chat permission.
+
+C4. Sending eligibility.
+
+Apply the exact fulfillment lifecycle.
+
+Allow sending during eligible current assignments in:
+
+- Assigned
+- PickedUp
+- OutForDelivery
+
+Close sending when applicable through:
+
+- Cancelled
+- Delivered
+- DeliveryFailed
+- Assignment revocation
+- Assignment replacement
+- Loss of authorized account/session access
+
+Use existing lifecycle and authorization helpers from previous stages.
+
+Recheck authorization when executing the operation, including during retries. Protect message insertion against concurrent revocation so a stale authorization decision cannot permit a message after access has been withdrawn.
+
+
+PART D — REST API Implementation
+
+Implement exactly these three routes.
+
+D1. API-063 — GET /api/chat/{assignmentId}
+
+Authorization:
+Customer or currently authorized delivery partner.
+
+Query parameters:
+
+- limit?
+- before?
+- after?
+
+before and after are mutually exclusive.
+
+Default behavior:
+Return the latest 20 messages in chronological order.
+
+Response data:
+
+{
+  messages: Message[],
+  nextCursor: string | null,
+  unreadCount: number,
+  canSend: boolean,
+  lastReadMessageId: string | null
+}
+
+Requirements:
+
+- Use stable cursor pagination based on createdAt and _id.
+- before retrieves older messages.
+- after retrieves missed messages during reconnection.
+- Preserve chronological presentation.
+- Prevent duplicate or skipped messages where timestamps are equal.
+- Keep queries scoped to the authorized assignment.
+- Apply the approved retention policy, including logical access restrictions while awaiting physical TTL cleanup.
+- Support customer-owned historical threads as read-only.
+- Return the exact ASD error mapping, including CURSOR_INVALID and NOT_FOUND.
+
+D2. API-064 — PATCH /api/chat/{assignmentId}/read
+
+Request body:
+
+{
+  "lastReadMessageId": "<messageId>"
+}
+
+Response data:
+
+{
+  lastReadMessageId,
+  readAt,
+  unreadCount
+}
+
+Requirements:
+
+- Verify that the message exists and belongs to the same assignment.
+- Use the authenticated participant's identity.
+- Update ChatReadState atomically.
+- Use a monotonic cursor based on createdAt and _id.
+- Never move a cursor backwards because of delayed, duplicate, or concurrent requests.
+- Preserve a newer cursor when an older message is submitted.
+- Return the committed cursor.
+- Exclude the user's own messages from unread counts.
+- Allow the owner to mark permitted historical conversations as read.
+- Reject cross-thread message references with 409 MESSAGE_NOT_IN_THREAD.
+- Emit the approved read-state update after successful persistence.
+
+D3. API-065 — POST /api/chat/{assignmentId}/messages
+
+Request body:
+
+{
+  "clientMessageId": "<unique-client-generated-id>",
+  "text": "I am waiting near the main entrance."
+}
+
+Response data:
+Message DTO.
+
+HTTP status:
+
+- 201 for a newly persisted message.
+- 200 for an identical authorized retry.
+
+Requirements:
+
+- Use exactly the same domain service as Socket.io message sending.
+- Derive sender identity and order reference on the server.
+- Verify assignment eligibility.
+- Store the message before returning success.
+- Apply message length and rate limits.
+- Return the existing message when the same sender retries the same clientMessageId and identical normalized text.
+- Return 409 MESSAGE_ID_CONFLICT when the same scoped clientMessageId is reused with different text.
+- Return 409 CHAT_CLOSED when sending is no longer permitted by the assignment lifecycle.
+- Handle concurrent duplicate-key races correctly.
+
+Do not implement a second message persistence path for REST fallback.
+
+
+PART E — Socket.io Real-Time Chat
+
+Extend the existing Stage 10 Socket.io server, event registry, and connection provider.
+
+E1. Reuse join-order-room.
+
+Existing event:
+
+join-order-room
+
+Payload:
+
+{
+  orderId,
+  assignmentId
+}
+
+Authorize the actual customer owner or currently assigned courier before joining:
+
+assignment:{assignmentId}
+
+Never accept arbitrary room names.
+
+Preserve existing trackingEpoch behavior from Stage 12. Opening a chat panel must not unnecessarily invalidate an active GPS stream.
+
+E2. Implement client-to-server event:
+
+send-chat-message
+
+Payload:
+
+{
+  assignmentId,
+  clientMessageId,
+  text
+}
+
+Processing sequence:
+
+1. Authenticate the socket.
+2. Revalidate session and current assignment permission.
+3. Validate the payload through shared Zod schemas.
+4. Apply the approved rate limits.
+5. Execute the shared send-message domain service.
+6. Persist the message.
+7. Publish the safe Message DTO to the authorized assignment audience.
+8. Return the acknowledgement.
+
+Use the existing acknowledgement envelope.
+
+Success:
+
+{
+  success: true,
+  data: Message,
+  correlationId
+}
+
+Failure:
+
+{
+  success: false,
+  error: {
+    code,
+    message,
+    details?
+  },
+  correlationId
+}
+
+Preserve the documented errors, including:
+
+- CHAT_CLOSED
+- MESSAGE_ID_CONFLICT
+- RATE_LIMITED
+
+E3. Implement server-to-client event:
+
+receive-chat-message
+
+Payload:
+Exact Message DTO from ASD.
+
+Requirements:
+
+- Emit only after successful persistence.
+- Publish only to the authorized assignment participants.
+- Never broadcast messages to the general courier pool.
+- Never send private chat to admin operational rooms.
+- Handle sender acknowledgement and socket echo without duplicating the message in the UI.
+- An emission failure must not undo an already committed message.
+- REST history must recover messages missed during disconnection.
+
+E4. Implement the ASD-proposed event where approved:
+
+chat-read-updated
+
+Payload:
+
+{
+  assignmentId,
+  userId,
+  lastReadMessageId,
+  readAt
+}
+
+Emit only after the monotonic read cursor has been committed.
+
+Maintain the correct assignment scope and prevent older events from moving the displayed read state backwards.
+
+E5. Integrate existing access-revoked behavior.
+
+When a courier is revoked, reassigned, suspended, or otherwise loses access:
+
+- Remove their socket from the corresponding private assignment room.
+- Stop delivering new chat messages.
+- Reject future send attempts.
+- Reject history requests from the former courier.
+- Clear unauthorized messages and pending sends from the courier's UI.
+- Disable the composer when communication closes.
+- Preserve historical customer read access according to policy.
+
+Ensure the existing Stage 12 failure workflow immediately closes message sending and removes private courier chat access.
+
+
+PART F — Message Deduplication and Reconnect Recovery
+
+Implement reliable retry behavior.
+
+Generate one clientMessageId per original message.
+
+Example:
+
+A customer sends:
+"Please call me when you reach the gate."
+
+The message is saved successfully, but the acknowledgement is lost.
+
+When the customer retries:
+
+- Reuse the original clientMessageId.
+- Reuse the same text.
+- Retrieve and return the existing persisted message.
+- Do not insert another ChatMessage.
+- Do not display a duplicate.
+
+If the user intentionally sends a different message, generate a new clientMessageId.
+
+Apply the same behavior when Socket.io and REST fallback submit the same message concurrently.
+
+On reconnect:
+
+1. Refresh the socket credential using the existing Stage 10 flow.
+2. Revalidate the current session and assignment.
+3. Establish authorized room membership.
+4. Buffer incoming events while recovering history.
+5. Fetch missed messages using API-063 with the after cursor.
+6. Continue pagination until the missing range has been recovered.
+7. Merge persisted history and buffered events.
+8. Deduplicate by persisted message ID and scoped clientMessageId.
+9. Restore chronological ordering.
+10. Refresh unread state.
+
+Prevent stale requests from a previous assignment or logged-out account from repopulating the current conversation.
+
+
+PART G — Customer and Delivery Partner Chat UI
+
+Follow the existing QuickCart design system and UXD specification.
+
+G1. Customer screen C12.
+
+Route:
+
+/orders/[id]/chat
+
+Implement:
+
+- Customer's authorized order conversation.
+- Current assignment-specific chat.
+- Order reference.
+- Permitted participant information.
+- Scrollable chronological message history.
+- Sender and recipient message bubbles.
+- Server timestamps.
+- Unread indicator.
+- Message input.
+- Send button.
+- Pending, successful, and failed message states.
+- Retry action.
+- Connection and reconnect indicators.
+- Load older messages.
+- Read-only historical conversation state.
+- Empty conversation state.
+- Loading and error states.
+- Accessible keyboard navigation.
+- Responsive mobile and desktop layout.
+
+Use the existing authorized order and assignment references to resolve the appropriate thread. Preserve previous customer-owned conversations within retention. If the current contracts do not expose a historical assignment identifier required by the UI, identify that exact contract dependency instead of inventing another endpoint.
+
+G2. Delivery partner screen D03.
+
+Existing route:
+
+/delivery/active
+
+Integrate the chat panel into the existing active delivery screen.
+
+Requirements:
+
+- Allow the current courier to communicate with the customer.
+- Keep the existing pickup, start-delivery, GPS, and failure functionality working.
+- Show unread indicators.
+- Reuse the existing shared Socket.io connection.
+- Preserve the foreground tracking lifecycle while opening and closing chat.
+- Clear the thread immediately when access is revoked.
+- Prevent access to conversations belonging to earlier delivery attempts.
+
+G3. Shared UI behavior.
+
+- Reuse one shared chat component where practical.
+- Keep optimistic messages in memory until reconciled with persisted messages.
+- Display plain text safely.
+- Support multiline messages within the approved limit.
+- Preserve message scroll position while loading older history.
+- Avoid automatically scrolling away from older messages the user is reading.
+- Update read state when the relevant conversation is open and messages have actually been presented to the user.
+- Avoid duplicate Socket.io listeners after navigation or component remounts.
+- Ensure keyboard focus, readable contrast, and mobile input usability.
+- Match existing QuickCart typography, spacing, colors, and components.
+
+
+4. Verification Checklist (Before Moving On):
+
+Use the existing isolated MongoDB replica-set test database.
+
+Run from the repository root:
+
+npm ci
+npm run db:migrate
+npm run db:migrate
+npm run typecheck
+npm run lint
+npm run test:unit
+npm run test:integration
+npm run build
+
+Start the applications in separate terminals:
+
+Terminal 1:
+npm run dev:web
+
+Terminal 2:
+npm run dev:realtime
+
+Use these test participants:
+
+- Customer A — owner of the test order.
+- Customer B — unrelated customer.
+- Courier A — initially assigned delivery partner.
+- Courier B — replacement delivery partner.
+- Admin — authorized operational user.
+
+Execute the following tests.
+
+TEST 1 — Database and indexes.
+
+- Verify chatmessages and chatreadstates exist.
+- Verify all required indexes and uniqueness constraints.
+- Run migrations twice and confirm repeatability.
+- Confirm retention indexes follow the approved policy.
+
+TEST 2 — Real-time communication.
+
+- Assign an order to Courier A.
+- Open Customer A's chat and Courier A's active-trip chat in separate browser sessions.
+- Send a message from the customer.
+- Verify immediate receipt by Courier A.
+- Reply from Courier A.
+- Verify immediate receipt by the customer.
+- Refresh both pages.
+- Verify both messages remain in chronological order.
+
+TEST 3 — REST message submission.
+
+Execute the authenticated request:
+
+POST /api/chat/{assignmentId}/messages
+
+Content-Type: application/json
+
+{
+  "clientMessageId": "550e8400-e29b-41d4-a716-446655440000",
+  "text": "Please wait near the main entrance."
+}
+
+Expected:
+HTTP 201 with the persisted Message DTO.
+
+Repeat the identical request.
+
+Expected:
+HTTP 200 with the same persisted message ID and one database record.
+
+Repeat with the same clientMessageId and different text.
+
+Expected:
+HTTP 409 MESSAGE_ID_CONFLICT.
+
+TEST 4 — Socket and REST duplicate race.
+
+Submit the same message simultaneously through Socket.io and REST.
+
+Verify:
+
+- Exactly one ChatMessage record.
+- One logical message in each participant's UI.
+- Correct acknowledgement behavior.
+- No duplicate unread count.
+
+TEST 5 — Input validation.
+
+Test:
+
+- Empty message.
+- Whitespace-only message.
+- Exactly 1000 characters.
+- 1001 characters.
+- Invalid assignment ID.
+- Forged senderId.
+- Forged senderRole.
+- Invalid clientMessageId.
+- Excessive message rate.
+- HTML and JavaScript content.
+
+Verify invalid inputs are rejected and permitted text renders without executing scripts.
+
+TEST 6 — Read cursor consistency.
+
+- Send five messages.
+- Mark the fifth message as read.
+- Submit a delayed request marking the second message as read.
+- Confirm the cursor remains at the fifth message.
+- Execute concurrent read updates.
+- Confirm unread count excludes the user's own messages.
+- Attempt to mark a message from another assignment as read.
+
+Expected:
+409 MESSAGE_NOT_IN_THREAD for the cross-thread reference.
+
+TEST 7 — Pagination and recovery.
+
+- Create more than 40 messages using synthetic fixtures.
+- Fetch the latest 20 messages.
+- Load older messages using before.
+- Disconnect one participant.
+- Send additional messages from the other participant.
+- Reconnect and recover missed messages using after.
+- Verify no gaps or duplicates.
+- Include messages with identical createdAt timestamps.
+- Submit both before and after together.
+
+Expected:
+400 CURSOR_INVALID for the invalid combination.
+
+TEST 8 — Authorization and reassignment.
+
+- Confirm Customer B cannot read or send messages for Customer A's order.
+- Confirm Admin cannot access private chat through REST or Socket.io.
+- Revoke Courier A before pickup.
+- Redispatch and assign Courier B.
+- Verify Courier A loses access immediately.
+- Verify Courier B cannot see Courier A's previous messages.
+- Verify Customer A can read the former conversation within retention.
+- Verify Customer A cannot send messages into the former conversation.
+
+TEST 9 — Failed delivery and terminal states.
+
+- Start a delivery and exchange messages.
+- Report delivery failure using the Stage 12 workflow.
+- Verify sending is disabled.
+- Verify the courier loses private chat access.
+- Verify customer history remains available according to policy.
+- Exercise Cancelled and Delivered authorization conditions using controlled fixtures where the later completion flow is not implemented.
+
+TEST 10 — Existing functionality regression.
+
+Verify that Stage 13 does not break:
+
+- Authentication and session revocation.
+- Order status updates.
+- Courier availability and assignment claiming.
+- Assignment revocation and redispatch.
+- Foreground GPS updates.
+- Tracking permissions.
+- Failed-delivery handling.
+- Customer order history.
+- Existing payment and inventory behavior.
+
+Run TQS TC-063, TC-064, TC-065, SOCK-04, and SOCK-08.
+
+Report each check as Passed, Failed, or Not run.
+
+Include actual execution evidence or the exact remaining local verification procedure.
+
+Do not mark PRD AC-10 complete until message persistence, duplicate prevention, reconnect recovery, historical access, and reassignment privacy have been verified.
+
+
+5. `PROJECT_MEMORY.md` Update Instruction:
+
+Update the existing root PROJECT_MEMORY.md while preserving all information from Stages 00–12.
+
+Update these five sections:
+
+A. Architecture & Conventions
+
+Record:
+
+- Assignment-scoped chat architecture.
+- Shared REST and Socket.io messaging service.
+- Message persistence before acknowledgement.
+- Message deduplication strategy.
+- Read cursor behavior.
+- Customer historical access.
+- Courier access revocation.
+- Approved message retention policy.
+- Reconnect recovery behavior.
+
+B. File Registry
+
+Record every created or modified file with:
+
+- Exact project-relative file path.
+- One-line responsibility.
+
+Include models, repositories, services, DTOs, Zod schemas, route handlers, socket handlers, UI components, migrations, and tests.
+
+C. Database Registry
+
+Add:
+
+- ChatMessage → chatmessages.
+- ChatReadState → chatreadstates.
+
+Document their:
+
+- Fields.
+- ObjectId relationships.
+- Unique indexes.
+- Chronological indexes.
+- Conditional retention indexes.
+- Deduplication constraints.
+
+D. API & Realtime Registry
+
+Register:
+
+- API-063 GET /api/chat/{assignmentId}
+- API-064 PATCH /api/chat/{assignmentId}/read
+- API-065 POST /api/chat/{assignmentId}/messages
+
+Record Socket.io integration:
+
+- join-order-room
+- send-chat-message
+- receive-chat-message
+- chat-read-updated, where approved
+- access-revoked
+
+Document event direction, payload contract, authorization rules, acknowledgement behavior, and any required environment variable names.
+
+Never store credentials, tokens, or actual chat messages in PROJECT_MEMORY.md.
+
+E. Progress Tracker
+
+Record:
+
+- Stage 13 implementation status.
+- Completed REST contracts.
+- Completed Socket.io contracts.
+- Database migration status.
+- Verification results.
+- Outstanding issues or checks.
+- PRD AC-10 acceptance status.
+
+Next pending stage:
+
+Stage 14 — Secure OTP and Delivery Completion.
+
+FINAL DELIVERY REQUIREMENTS:
+
+After implementation, provide:
+
+1. Summary of implemented functionality.
+2. Complete list of created and modified files.
+3. Database migration instructions.
+4. Required terminal commands.
+5. Any new environment configuration requirements.
+6. Manual testing instructions using separate customer and courier browser sessions.
+7. Test results and remaining blockers.
+8. Updated PROJECT_MEMORY.md.
+
+Complete Stage 13 only and wait for my confirmation before starting Stage 14.

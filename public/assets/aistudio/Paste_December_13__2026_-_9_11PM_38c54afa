@@ -1,0 +1,2441 @@
+QUICKCART — STAGE 15
+NOTIFICATIONS, ANALYTICS & DASHBOARDS
+
+You are the Lead Full-Stack Engineer and Software Architect working on QuickCart, a production-oriented, real-time grocery delivery and e-commerce platform.
+
+Continue the existing project after Stage 14.
+
+Implement ONLY Stage 15 — Notifications, Analytics & Dashboards.
+
+This stage will complete the persistent in-app notification system, real-time notification delivery, administrative analytics dashboard, courier earnings dashboard, historical earnings reporting and financial reconciliation.
+
+Do not recreate the project or replace previously implemented functionality.
+
+============================================================
+1. Context & Files to Attach:
+============================================================
+
+Read the existing PROJECT_MEMORY.md completely before making any changes.
+
+Review the existing implementation and understand how Stages 00–14 have been implemented.
+
+A. ENGINEERING SPECIFICATION DOCUMENTS
+
+Use the following eight approved QuickCart documents as the authoritative source of truth.
+
+1. QuickCart_Product_Requirements_Document_v1.1.pdf
+2. QuickCart_Technical_Architecture_Document_v1.1.pdf
+3. QuickCart_Data_Schema_Specification_v1.1.pdf
+4. QuickCart_API_Specification_Document_v1.0.pdf
+5. QuickCart_UI_UX_Design_Specification_v1.0.pdf
+6. QuickCart_Development_Roadmap_and_Implementation_Plan_v1.0.pdf
+7. QuickCart_Testing_and_Quality_Assurance_Specification_v1.0.pdf
+8. QuickCart_Deployment_and_DevOps_Guide_v1.0.pdf
+
+Use the attached copies even if their filenames contain additional download suffixes.
+
+B. RELEVANT SPECIFICATION SECTIONS
+
+PRD v1.1
+- FR-8.5 — Courier earnings
+- FR-8.6 — Payout scope
+- FR-9.1 — Essential notifications
+- FR-9.2 — Dispatch alerts
+- FR-9.3 — Account messages and notification boundaries
+- FR-10.1–10.3 — Existing store configuration
+- FR-10.4 — Dashboard
+- FR-10.5 — Reporting semantics
+- AC-12 — Notification and reporting acceptance requirements
+
+TAD v1.1
+- Existing monorepo architecture
+- Shared contracts and domain services
+- MongoDB transaction boundaries
+- Durable event outbox architecture
+- Socket.io authentication and room authorization
+- Recharts integration
+- §17 — REST contracts, reporting and alerts
+
+DSS v1.1
+- Existing User schema
+- Existing StoreSettings schema
+- Existing Product and inventory schemas
+- Existing Order schema
+- Existing PaymentAttempt schema
+- Existing Refund schema
+- Existing DeliveryAssignment schema
+- §18 — Notifications and durable outbox
+- §24 — Reporting and reconciliation
+
+ASD v1.0
+- §02 — Transport and security
+- §03 — Response envelopes, filtering and pagination
+- §05 — Shared DTOs
+- §20 — Chat, notices and courier earnings
+- §22 — Admin recovery, audit and reporting
+- §25–26 — Socket.io protocol and server events
+- API-066 through API-069
+- API-077 and API-078
+- notification-created event
+
+UXD v1.0
+- A09 — Notifications
+- M01 — Admin dashboard
+- D06 — Delivery partner earnings
+- Existing design system and role-specific navigation
+- Responsive layouts, accessibility and UI states
+
+DRP v1.0
+- Stage 15 — Notifications, analytics and dashboards
+- Page 19
+- Prerequisite — Stage 14
+- Stage 15 implementation tasks and exit gate
+
+TQS v1.0
+- TC-066
+- TC-067
+- TC-068
+- TC-069
+- TC-077
+- TC-078
+- SOCK-06 — Notification event requirements
+- UI-A09
+- UI-M01
+- UI-D06
+- AC-12 — Applicable notification and reporting subset
+
+DVG v1.0
+- Existing environment configuration
+- Database migration and index management
+- Build and verification commands
+- Existing worker and logging configuration
+
+C. EXISTING PROJECT FILES AND FOLDERS
+
+Read the following existing files and folders from the workspace.
+
+Root:
+- PROJECT_MEMORY.md
+- package.json
+- package-lock.json
+- tsconfig.json, where present
+- Existing shared TypeScript configuration
+- Existing ESLint configuration
+- .env.example
+- docs/stage-00-scope-and-decisions.md or its registered equivalent
+
+Frontend and API:
+- apps/web/package.json
+- apps/web/src/app/
+- apps/web/src/components/
+- apps/web/src/store/
+- Existing authentication and authorization utilities
+- Existing API response and error utilities
+- Existing Socket.io client and provider
+- Existing customer navigation and layout
+- Existing admin navigation and layout
+- Existing delivery partner navigation and layout
+- Existing currency and date formatting utilities
+
+Realtime service:
+- apps/realtime/package.json
+- apps/realtime/src/
+- apps/realtime/src/jobs/
+- Existing Socket.io authentication
+- Existing user-room authorization
+- Existing outbox dispatcher
+- Existing worker lease and retry implementation
+
+Shared packages:
+- packages/contracts/
+- packages/domain/
+- packages/persistence/
+- packages/integrations/
+
+Supporting files:
+- scripts/
+- tests/
+- Existing migration scripts
+- Existing fixture factories
+- Existing unit and integration test configuration
+
+Locate the exact existing files through PROJECT_MEMORY.md and the workspace file tree for:
+
+- User model
+- StoreSettings model
+- Product and inventory models
+- Order model
+- PaymentAttempt model
+- Refund model
+- DeliveryAssignment model
+- Notification model
+- EventOutbox model
+- Notification persistence service
+- Outbox creation service
+- Outbox processing service
+- Authentication guards
+- Role authorization guards
+- Order lifecycle services
+- Payment and refund services
+- Dispatch and assignment services
+- Delivery completion service
+- Socket.io event contracts
+- Date range utilities
+- Existing dashboard components
+- Shared UI components
+
+Use actual registered filenames and exports.
+
+Do not invent parallel directories, duplicate models or replacement services.
+
+If an existing file already partially implements Stage 15, complete and integrate it.
+
+D. PREVIOUS STAGE DEPENDENCIES
+
+Preserve all previously implemented functionality, including:
+
+Stage 00 — Project decisions and scope
+Stage 01 — Monorepo foundation
+Stage 02 — Database, transactions and durable infrastructure
+Stage 03 — Authentication and role authorization
+Stage 04 — Store settings and configuration
+Stage 05 — Catalog and inventory
+Stage 06 — Shopping cart
+Stage 07 — Checkout, reservations and COD
+Stage 08 — Stripe payments and refunds
+Stage 09 — Order management and fulfillment
+Stage 10 — Socket.io and realtime infrastructure
+Stage 11 — Delivery dispatch and assignment
+Stage 12 — Delivery lifecycle and GPS tracking
+Stage 13 — Assignment-scoped chat
+Stage 14 — Delivery OTP verification and completion
+
+Verify these dependencies against the actual workspace before implementation.
+
+============================================================
+2. Strict Coding & Output Rules (Non-Negotiable):
+============================================================
+
+1. Follow all eight engineering specification documents strictly.
+
+2. Implement only the functionality assigned to Stage 15.
+
+3. Preserve the existing monorepo architecture:
+
+   apps/web
+   apps/realtime
+   packages/contracts
+   packages/domain
+   packages/persistence
+   packages/integrations
+
+4. Complete every created or modified file with its exact file path.
+
+5. If operating in workspace editing mode, directly create and modify complete files.
+
+6. Never output incomplete implementation fragments.
+
+7. Never use placeholders such as:
+
+   // TODO
+   // implement later
+   // existing code unchanged
+   // ... rest of code
+   // add logic here
+   // dummy implementation
+
+8. Never introduce mock production APIs, fake reports, hardcoded dashboard totals or random chart data.
+
+9. Use strict TypeScript throughout.
+
+10. Do not use:
+
+    - any
+    - as any
+    - @ts-ignore
+    - @ts-nocheck
+    - Unnecessary unsafe type assertions
+
+11. Use Zod validation for all API inputs, query parameters, outputs, notification DTOs and Socket.io payloads.
+
+12. Reuse the existing shared contracts, validation schemas, response envelopes and error handling.
+
+13. Preserve the existing pinned dependency versions.
+
+14. Use only the approved charting library:
+
+    Recharts
+
+15. Do not introduce alternative charting libraries.
+
+16. Preserve Mongoose configuration:
+
+    autoIndex: false
+
+17. Manage database indexes using the existing explicit migration mechanism.
+
+18. Never remove or recreate existing production collections.
+
+19. All monetary values must remain integer paise.
+
+    Currency: INR
+
+    Example:
+    ₹100.00 = 10000 paise
+
+20. Never use floating-point currency arithmetic or convert to rupees before aggregation.
+
+21. Convert amounts to formatted rupees only at the presentation boundary.
+
+22. Store timestamps in UTC.
+
+23. Calculate reporting periods using the configured store time zone.
+
+24. Never hardcode Asia/Kolkata or any other time zone when the configured store time zone is available.
+
+25. Preserve the existing Next.js App Router architecture.
+
+26. Await dynamic route parameters.
+
+27. Use Client Components only where browser APIs, interactive state, Socket.io or Recharts require them.
+
+28. Preserve Leaflet's existing next/dynamic implementation with ssr: false inside a Client Component.
+
+29. Use existing authentication and role names exactly:
+
+    customer
+    admin
+    delivery
+
+30. Never introduce new role names such as:
+
+    deliveryPartner
+    courier
+    superadmin
+    manager
+
+31. Resolve the authenticated user from the server-side session.
+
+32. Never trust userId, recipientId, role or financial amounts supplied by the client.
+
+33. Enforce server-side authorization on every protected endpoint.
+
+34. Preserve existing transaction, idempotency, outbox, worker retry and audit conventions.
+
+35. Never expose notification contents or private financial reports through public caching.
+
+36. Never expose OTPs, passwords, authentication tokens, precise addresses, private chat contents or payment secrets in notification payloads.
+
+37. Keep Socket.io events lightweight and use REST for authoritative data recovery.
+
+38. Do not implement additional notification channels, settlement systems or unrelated features.
+
+39. Do not modify unrelated files, redesign previously completed screens or reset existing project configuration.
+
+40. Never claim a test passed unless it was actually executed successfully.
+
+============================================================
+3. Exact Implementation Tasks:
+============================================================
+
+------------------------------------------------------------
+TASK 1 — INSPECT EXISTING IMPLEMENTATION
+------------------------------------------------------------
+
+Before writing code:
+
+1. Read PROJECT_MEMORY.md.
+2. Inspect existing models and indexes.
+3. Inspect the existing Notification and EventOutbox infrastructure.
+4. Inspect payment, refund and delivery completion transactions.
+5. Inspect existing Socket.io user rooms.
+6. Inspect existing role-specific layouts.
+7. Inspect existing dashboard routes.
+8. Inspect shared pagination and DTO conventions.
+9. Inspect the configured store time zone and currency.
+10. Identify existing files that require modification.
+
+Reuse existing implementation wherever possible.
+
+Do not rebuild infrastructure completed in previous stages.
+
+------------------------------------------------------------
+TASK 2 — COMPLETE NOTIFICATION DATABASE SCHEMA
+------------------------------------------------------------
+
+Follow DSS §18.
+
+Collection:
+
+notifications
+
+Model:
+
+Notification
+
+Ensure the existing schema contains the following approved fields.
+
+- userId
+  ObjectId
+  Required
+  Reference to User
+
+- type
+  String
+  Required
+  Approved notification event type
+
+- title
+  String
+  Required
+  Maximum 120 characters
+
+- body
+  String
+  Required
+  Maximum 500 characters
+
+- resourceType
+  String
+  Conditional
+  Approved resource type
+
+- resourceId
+  ObjectId
+  Conditional
+  Authorized resource reference
+
+- eventId
+  String
+  Required
+  Stable originating event identifier
+
+- readAt
+  Date
+  Nullable
+  Null represents unread
+
+- purgeAt
+  Date
+  Conditional
+  Follow approved retention policy
+
+- createdAt
+  Date
+
+- updatedAt
+  Date
+
+Preserve existing schema conventions.
+
+Ensure:
+
+- autoIndex: false
+- Existing timestamp conventions
+- Correct ObjectId references
+- Approved notification type validation
+- Safe plain-text notification content
+- Existing retention rules
+
+Do not add unnecessary fields.
+
+Required indexes:
+
+1. Recipient notification deduplication
+
+   { userId: 1, eventId: 1, type: 1 }
+
+   unique: true
+
+2. Unread and read-state listing
+
+   { userId: 1, readAt: 1, createdAt: -1, _id: -1 }
+
+3. All-notifications listing
+
+   { userId: 1, createdAt: -1, _id: -1 }
+
+Inspect existing indexes before adding anything.
+
+If indexes are missing, create an idempotent migration through the existing migration system.
+
+Do not create duplicate equivalent indexes.
+
+Do not introduce an unapproved retention duration.
+
+------------------------------------------------------------
+TASK 3 — COMPLETE NOTIFICATION DOMAIN SERVICE
+------------------------------------------------------------
+
+Implement or finalize the existing notification domain service.
+
+Required capabilities:
+
+1. Create a persistent notification.
+2. Create notifications for authorized recipients.
+3. Retrieve authenticated user's notifications.
+4. Retrieve authenticated user's unread count.
+5. Mark an authenticated user's notification as read.
+6. Prevent duplicate notifications.
+7. Resolve authorized notification resource links.
+8. Integrate notification creation with the durable outbox.
+
+Use existing domain service naming and export conventions.
+
+Notification creation must:
+
+- Validate input.
+- Validate recipient.
+- Validate notification type.
+- Validate resource references.
+- Enforce title and body limits.
+- Use a stable originating eventId.
+- Respect the existing MongoDB transaction/session.
+- Deduplicate by userId, eventId and type.
+- Create the corresponding durable outbox event.
+- Emit only after the underlying transaction commits.
+
+A duplicate event must never create another notification or another logical notification delivery.
+
+Do not generate a fresh random originating eventId when retrying the same business event.
+
+Where a transaction is already active, reuse its session.
+
+Do not create nested transactions unnecessarily.
+
+A failed Socket.io delivery must never roll back an already committed business operation.
+
+------------------------------------------------------------
+TASK 4 — INTEGRATE BUSINESS EVENT NOTIFICATIONS
+------------------------------------------------------------
+
+Review the existing domain services from Stages 07–14.
+
+Ensure persistent notifications are created for the essential business events specified by PRD FR-9.1.
+
+Required business event coverage:
+
+1. Order confirmation.
+2. Dispatch and assignment.
+3. Delivery start.
+4. Delivery completion.
+5. Order cancellation.
+6. Refund outcome.
+7. Operational failures.
+
+Use exact approved event types and recipient rules from the specifications and existing contracts.
+
+Recipient resolution must be based on:
+
+- Authenticated ownership
+- Order ownership
+- Current authorized assignment
+- Existing role authorization
+- Approved operational responsibility
+
+Ensure customer notifications are private to the appropriate customer.
+
+Ensure delivery notifications are private to the authorized delivery partner.
+
+Ensure operational notifications are restricted to authorized recipients.
+
+Do not broadcast private notifications to all connected users.
+
+IMPORTANT — OPEN DELIVERY OFFERS
+
+Open delivery offers must continue using:
+
+- Existing realtime offer alerts
+- Existing REST-based recovery queue
+
+Do not create persistent individual notifications for every available courier unless explicitly required by the approved specification.
+
+Never expose customer OTP, precise address or contact information through general delivery offer alerts.
+
+IMPORTANT — NOTIFICATION CONTENT
+
+Notification titles and bodies must be safe and understandable.
+
+They must never contain:
+
+- Delivery OTP
+- Password
+- Authentication token
+- Stripe secret
+- Payment provider credentials
+- Full customer address
+- Private contact details
+- Private chat messages
+
+Reuse existing order identifiers and safe resource references according to the contracts.
+
+------------------------------------------------------------
+TASK 5 — IMPLEMENT SHARED NOTIFICATION CONTRACTS
+------------------------------------------------------------
+
+Use packages/contracts.
+
+Implement or complete the approved Notice DTO.
+
+Notice:
+
+{
+  id: string,
+  type: string,
+  title: string,
+  body: string,
+  resourceType?: string,
+  resourceId?: string,
+  createdAt: string,
+  readAt: string | null
+}
+
+Use the exact approved notification type union and resource type schema.
+
+Create or reuse Zod schemas for:
+
+- Notification DTO
+- Notification list query
+- Notification list response
+- Unread-count response
+- Mark-as-read route parameters
+- Mark-as-read response
+- notification-created Socket.io payload
+
+Use the existing response envelope.
+
+Do not expose internal MongoDB documents directly.
+
+Do not expose:
+
+- Internal database metadata
+- eventId through Notice unless specified
+- purgeAt
+- Internal processing state
+- Outbox details
+- Other users' identifiers
+
+------------------------------------------------------------
+TASK 6 — IMPLEMENT NOTIFICATION REST APIs
+------------------------------------------------------------
+
+Implement exactly the following ASD endpoints.
+
+Do not create alternative endpoints.
+
+............................................................
+API-066 — GET /api/notifications
+............................................................
+
+Authorization:
+
+Active authenticated session.
+
+Supported query parameters:
+
+- cursor?
+- limit?
+- sort? according to the approved allowlist
+- unreadOnly?
+- type?
+
+Default sorting:
+
+createdAt descending
+_id descending as stable tie-breaker
+
+Pagination:
+
+- Default limit: 20
+- Maximum limit: 100
+- Existing opaque cursor implementation
+- Cursor bound to actor, filters and sort
+
+Required behavior:
+
+- Return only the authenticated user's notifications.
+- Support unread-only filtering.
+- Support approved notification type filtering.
+- Support cursor pagination.
+- Validate all query parameters.
+- Recheck authorization for resource links.
+- Never allow arbitrary recipient selection.
+- Never expose unauthorized resource details.
+
+Success:
+
+HTTP 200
+
+Data:
+
+Notice[]
+
+Use existing pagination metadata and response envelope.
+
+Error:
+
+HTTP 400 — FILTER_INVALID
+
+Also preserve applicable shared authentication errors.
+
+............................................................
+API-067 — GET /api/notifications/unread-count
+............................................................
+
+Authorization:
+
+Active authenticated session.
+
+Required behavior:
+
+Count only notifications satisfying:
+
+- userId equals authenticated user ID
+- readAt equals null
+
+Use an indexed database query.
+
+Success:
+
+HTTP 200
+
+Data:
+
+{
+  unreadCount: number
+}
+
+Error:
+
+HTTP 403 — ACCOUNT_NOT_ACTIVE
+
+Preserve applicable unauthenticated error handling.
+
+............................................................
+API-068 — PATCH /api/notifications/{id}/read
+............................................................
+
+Authorization:
+
+Active authenticated session.
+
+Body:
+
+None
+
+Required behavior:
+
+- Validate the notification ID.
+- Await Next.js dynamic route parameters.
+- Enforce ownership in the database query.
+- Set readAt only when currently null.
+- Preserve the original readAt on subsequent requests.
+- Support concurrent retries safely.
+- Return the existing Notice when already read.
+
+Where ownership does not match, return the same response used for a missing notification.
+
+Success:
+
+HTTP 200
+
+Data:
+
+Notice
+
+Error:
+
+HTTP 404 — NOT_FOUND
+
+Do not implement:
+
+- Mark all as read endpoint
+- Delete notification endpoint
+- Notification preference endpoint
+- Notification creation endpoint for arbitrary clients
+
+These are outside the current approved scope.
+
+------------------------------------------------------------
+TASK 7 — IMPLEMENT REALTIME NOTIFICATION DELIVERY
+------------------------------------------------------------
+
+Reuse the existing Socket.io server, client provider and durable outbox dispatcher.
+
+Implement the approved Socket.io event:
+
+notification-created
+
+Direction:
+
+Server → Client
+
+Authorized room:
+
+user:{userId}
+
+Approved payload:
+
+{
+  eventId: string,
+  notificationId: string,
+  type: string,
+  resourceType?: string,
+  resourceId?: string,
+  emittedAt: string
+}
+
+Use the exact existing shared event contract.
+
+Required server behavior:
+
+1. Persist the notification.
+2. Persist the corresponding outbox event.
+3. Commit the business transaction.
+4. Process the committed outbox event.
+5. Resolve the authorized recipient.
+6. Emit only to the recipient's private user room.
+7. Preserve existing retry and lease behavior.
+8. Complete outbox processing through existing mechanisms.
+
+Required client behavior:
+
+1. Subscribe through the existing socket provider.
+2. Listen for notification-created.
+3. Validate incoming payloads.
+4. Deduplicate repeated event delivery.
+5. Refresh authoritative notification data using API-066.
+6. Refresh unread count using API-067.
+7. Update the existing notification badge.
+8. Refresh the notification list when visible.
+9. Recover notification state after reconnect.
+10. Remove listeners correctly on unmount and logout.
+
+Do not create a separate Socket.io connection for notifications.
+
+Do not create an unapproved single-notification GET endpoint.
+
+Use the existing notification listing endpoint for REST recovery.
+
+Do not blindly increment the unread count for every Socket.io event.
+
+Always reconcile against authoritative persisted data.
+
+Ensure repeated socket events do not create duplicate UI entries.
+
+Ensure switching authenticated accounts clears previous notification state.
+
+------------------------------------------------------------
+TASK 8 — IMPLEMENT NOTIFICATION UI
+------------------------------------------------------------
+
+UXD Screen:
+
+A09
+
+Route:
+
+/notifications
+
+Implement the notification center for authenticated users.
+
+Integrate it into the existing role-specific navigation.
+
+Required UI:
+
+1. Notification bell.
+2. Unread notification count badge.
+3. Notifications page.
+4. All notifications filter.
+5. Unread notifications filter.
+6. Notification title.
+7. Notification body.
+8. Notification timestamp.
+9. Read/unread visual distinction.
+10. Mark-as-read action.
+11. Authorized resource navigation.
+12. Cursor-based pagination or approved load-more interaction.
+13. Loading state.
+14. Empty state.
+15. Error state.
+16. Retry interaction.
+
+Required behavior:
+
+- Fetch the unread count after authentication.
+- Refresh on notification-created.
+- Refresh after successful mark-as-read.
+- Preserve read state after page reload.
+- Handle notifications read from another tab through existing synchronization or REST refresh.
+- Prevent duplicate requests caused by repeated clicks.
+- Recheck permission before navigating to protected resources.
+- Handle deleted, expired or inaccessible resources safely.
+- Keep notification text safe from HTML injection.
+
+Use the existing design system.
+
+Maintain consistent:
+
+- Typography
+- Colors
+- Spacing
+- Cards
+- Buttons
+- Icons
+- Skeletons
+- Responsive layouts
+- Focus indicators
+- Accessibility
+
+Do not introduce a new UI library or redesign the complete application.
+
+------------------------------------------------------------
+TASK 9 — IMPLEMENT SHARED REPORT DATE RANGE LOGIC
+------------------------------------------------------------
+
+Create or reuse the existing shared reporting date utility.
+
+Follow ASD §03 and DSS §24.
+
+Supported query parameters:
+
+- from?
+- to?
+
+Format:
+
+YYYY-MM-DD
+
+Rules:
+
+1. Resolve the configured store time zone.
+2. Validate the supplied calendar dates.
+3. Default dashboard and earnings reports to today in the store time zone.
+4. Interpret from as the inclusive start of the selected local day.
+5. Interpret to as the inclusive selected calendar day.
+6. Convert the end boundary to the exclusive beginning of the following local calendar day.
+7. Convert both boundaries to UTC for MongoDB queries.
+8. Reject invalid dates.
+9. Reject reversed ranges.
+10. Enforce the approved maximum reporting range of 90 days unless the approved Stage 00 decisions explicitly override it.
+11. Handle variable-length local days correctly.
+12. Preserve the configured store time zone in response DTOs.
+
+Database query boundary:
+
+{
+  $gte: startUtc,
+  $lt: endUtcExclusive
+}
+
+Do not calculate the end of a day by manually appending 23:59:59.
+
+Do not rely on the browser's local time zone.
+
+Do not introduce another date library.
+
+Reuse the approved dependency or existing utility.
+
+Invalid date range error:
+
+HTTP 400 — DATE_RANGE_INVALID
+
+------------------------------------------------------------
+TASK 10 — IMPLEMENT FINANCIAL REPORTING DOMAIN LOGIC
+------------------------------------------------------------
+
+Implement the shared reporting and analytics domain services.
+
+Use existing authoritative MongoDB collections.
+
+Do not create additional financial ledger collections, earnings collections or analytics snapshot collections.
+
+Follow DSS §24 exactly.
+
+............................................................
+A. COMPLETED GROSS SALES
+............................................................
+
+Source:
+
+orders
+
+Required criteria:
+
+- Delivery status is Delivered according to the existing order schema.
+- deliveredAt is within the reporting period.
+- Required payment conditions are satisfied.
+
+Calculation:
+
+Sum pricing.totalMinor.
+
+Exclude unpaid and cancelled orders from completed sales.
+
+Use the immutable order pricing snapshot.
+
+Do not recalculate historical orders from current product prices.
+
+Do not subtract refunds from completed gross sales.
+
+Gross sales and refunds are separate reporting metrics.
+
+............................................................
+B. ONLINE RECEIPTS
+............................................................
+
+Source:
+
+paymentattempts
+
+Required criteria:
+
+- Payment provider/method corresponds to stripe.
+- Payment status is Paid.
+- paidAt is within the reporting period.
+- Receipt is verified.
+
+Calculation:
+
+Sum settledAmountMinor.
+
+Include verified actual excess or late receipts according to DSS and ASD.
+
+Prevent repeated webhook processing from double-counting a receipt.
+
+Do not calculate online receipts by summing order totals.
+
+Keep actual cash movements distinct from completed gross sales.
+
+............................................................
+C. COD COLLECTIONS
+............................................................
+
+Source:
+
+paymentattempts
+
+Required criteria:
+
+- Payment provider/method corresponds to cod.
+- Payment status is Paid.
+- Collection is confirmed.
+- Applicable collectionConfirmedAt or paidAt is within the reporting period.
+
+Calculation:
+
+Sum settledAmountMinor.
+
+A COD order that has only been placed or dispatched must not contribute to collected cash.
+
+Use the completed COD payment record from Stage 14.
+
+............................................................
+D. CONFIRMED REFUNDS
+............................................................
+
+Source:
+
+refunds
+
+Required criteria:
+
+- Refund status is Refunded.
+- confirmedAt is within the reporting period.
+
+Calculation:
+
+Sum amountMinor.
+
+Exclude pending and failed refunds from confirmed refund totals.
+
+Keep multiple distinct confirmed refund records correctly accounted for.
+
+Prevent duplicate provider events from double-counting refund amounts.
+
+............................................................
+E. NET RECEIPTS
+............................................................
+
+Calculate:
+
+netReceiptsMinor =
+    onlineReceiptsMinor
+    + codCollectedMinor
+    - refundsMinor
+
+Use integer paise.
+
+Support negative net receipts when refunds exceed receipts during a reporting period.
+
+Do not label net receipts as profit.
+
+Do not confuse net receipts with completed gross sales.
+
+............................................................
+F. COURIER EARNED PAYOUT
+............................................................
+
+Source:
+
+deliveryassignments
+
+Required criteria:
+
+- status equals Completed.
+- completedAt is within the reporting period.
+
+Calculation:
+
+Sum payoutMinor.
+
+Count completed assignments.
+
+Use the immutable payout snapshot stored on each assignment.
+
+Never calculate earnings using:
+
+current payout rate × historical completed orders
+
+Failed, revoked, expired or incomplete attempts must not create earned payout.
+
+Multiple assignment attempts for the same order must not inflate completed earnings.
+
+Do not implement bank transfers or settlement processing.
+
+............................................................
+G. OPERATIONAL METRICS
+............................................................
+
+Implement the approved metrics using existing collections and status definitions:
+
+- Order counts grouped by status
+- Low-stock count
+- Pending dispatch count
+- Active courier count
+
+Use existing inventory threshold rules.
+
+Use existing dispatch eligibility and assignment-state rules.
+
+Pending dispatch must follow the documented ReadyForPickup and active-offer conditions.
+
+Use existing courier account and availability definitions.
+
+Keep current operational counts clearly distinguished from historical financial totals.
+
+Do not invent additional status values or change existing business definitions.
+
+............................................................
+H. DAILY REPORTING
+............................................................
+
+Implement daily aggregation using the configured store time zone.
+
+Return the exact approved daily DTOs.
+
+Use MongoDB aggregation pipelines with the approved time-zone handling.
+
+Ensure:
+
+- Correct local calendar grouping
+- Ascending chronological output
+- Correct monetary totals
+- Consistent empty-period handling
+- No duplicate financial rows
+- No duplicated payout amounts
+- No accidental multiplication through aggregation joins
+
+Use existing indexes where possible.
+
+Keep aggregation queries bounded.
+
+Avoid loading entire collections into Node.js memory.
+
+------------------------------------------------------------
+TASK 11 — IMPLEMENT COURIER EARNINGS API
+------------------------------------------------------------
+
+API-069
+
+GET /api/delivery/earnings
+
+Authorization:
+
+Active authorized delivery role.
+
+Supported query parameters:
+
+- from?
+- to?
+- cursor?
+- limit?
+- Approved sorting parameters
+
+Default date range:
+
+Today in the configured store time zone.
+
+Required behavior:
+
+- Resolve the delivery partner from the authenticated session.
+- Retrieve only that delivery partner's completed assignments.
+- Calculate total completed count.
+- Calculate total earned payout.
+- Calculate daily earnings.
+- Return paginated completed assignment history.
+- Preserve immutable historical payout values.
+- Apply the same reporting date range to totals and history.
+- Calculate totals over the entire selected interval, independent of the current history page.
+
+Success:
+
+HTTP 200
+
+Data:
+
+{
+  currency: string,
+  timeZone: string,
+  completedCount: number,
+  totalEarningsMinor: number,
+  daily: [
+    {
+      date: string,
+      count: number,
+      earningsMinor: number
+    }
+  ],
+  history: Assignment[]
+}
+
+Use the approved Assignment DTO and existing pagination metadata.
+
+Error:
+
+HTTP 400 — DATE_RANGE_INVALID
+
+Prevent one delivery partner from requesting another delivery partner's financial information.
+
+Do not accept a client-provided courierId on this endpoint.
+
+------------------------------------------------------------
+TASK 12 — IMPLEMENT ADMIN DASHBOARD API
+------------------------------------------------------------
+
+API-077
+
+GET /api/admin/dashboard
+
+Authorization:
+
+Active authorized admin role only.
+
+Supported query parameters:
+
+- from?
+- to?
+
+Default:
+
+Today in the configured store time zone.
+
+Success:
+
+HTTP 200
+
+Data:
+
+{
+  currency: string,
+  timeZone: string,
+  orderCountsByStatus: {
+    [approvedOrderStatus]: number
+  },
+  completedGrossMinor: number,
+  onlineReceiptsMinor: number,
+  codCollectedMinor: number,
+  refundsMinor: number,
+  netReceiptsMinor: number,
+  courierEarnedMinor: number,
+  lowStockCount: number,
+  pendingDispatchCount: number,
+  activeCourierCount: number,
+  daily: [
+    {
+      date: string,
+      completedGrossMinor: number,
+      netReceiptsMinor: number,
+      orderCount: number
+    }
+  ]
+}
+
+Use exact approved order status types.
+
+Do not add undocumented response fields.
+
+Ensure:
+
+- Financial metrics reconcile with authoritative ledgers.
+- Actual online receipts remain distinct from completed sales.
+- Excess and late payment movements are reflected correctly.
+- Confirmed refunds remain separate.
+- Existing authorized finance drilldowns expose applicable reconciliation details.
+- Empty periods return valid numeric totals and valid chart data.
+- No NaN or undefined values.
+- No sensitive payment details.
+
+Error:
+
+HTTP 400 — DATE_RANGE_INVALID
+
+Preserve existing authentication and authorization errors.
+
+------------------------------------------------------------
+TASK 13 — IMPLEMENT ADMIN COURIER EARNINGS API
+------------------------------------------------------------
+
+API-078
+
+GET /api/admin/courier-earnings
+
+Authorization:
+
+Active authorized admin role only.
+
+Supported query parameters:
+
+- courierId?
+- from?
+- to?
+- cursor?
+- limit?
+- Approved sorting parameters
+
+Required behavior:
+
+1. Validate the optional courierId.
+2. Filter completed delivery assignments.
+3. Apply reporting bounds to completedAt.
+4. Group by the approved assigned courier reference.
+5. Count completed assignments.
+6. Sum immutable payoutMinor.
+7. Resolve approved courier display information.
+8. Return paginated results.
+9. Prevent failed or revoked attempts from contributing.
+10. Preserve historical payout amounts.
+
+Success:
+
+HTTP 200
+
+Data:
+
+[
+  {
+    courierId: string,
+    name: string,
+    completedCount: number,
+    earnedMinor: number,
+    currency: string
+  }
+]
+
+Use the existing pagination envelope.
+
+Error:
+
+HTTP 400 — DATE_RANGE_INVALID
+
+Do not expose:
+
+- Bank information
+- Personal financial credentials
+- Private contact data
+- Sensitive account information
+
+Do not introduce settlement status.
+
+------------------------------------------------------------
+TASK 14 — IMPLEMENT ADMIN DASHBOARD UI
+------------------------------------------------------------
+
+UXD Screen:
+
+M01
+
+Route:
+
+/admin
+
+Complete the existing admin dashboard.
+
+Use API-077 and API-078.
+
+A. DATE FILTERS
+
+Implement:
+
+- Today default
+- Approved date-range selection
+- From date
+- To date
+- Apply filter
+- Reset filter
+- Visible configured store time zone
+- Invalid-range feedback
+
+B. DASHBOARD METRICS
+
+Display:
+
+1. Orders by status
+2. Completed gross sales
+3. Online receipts
+4. COD collected
+5. Confirmed refunds
+6. Net receipts
+7. Courier earned payout obligations
+8. Low-stock count
+9. Pending dispatch count
+10. Active delivery partners
+
+Use accurate labels.
+
+Explain financial metrics through concise helper text or accessible descriptions where required.
+
+Display INR values using the existing money formatter.
+
+Do not use hardcoded amounts.
+
+C. ANALYTICS CHARTS
+
+Use Recharts.
+
+Implement the approved daily and weekly visualizations for:
+
+- Completed gross sales
+- Net receipts
+- Order count
+
+Derive weekly presentation from the authoritative daily data using the approved reporting conventions.
+
+Do not create an undocumented weekly analytics endpoint.
+
+Requirements:
+
+- Responsive width
+- Readable axes
+- Correct date labels
+- Formatted currency
+- Accessible chart descriptions
+- Keyboard-accessible supporting controls
+- Tabular alternative for chart data
+- No-data state
+- Error state
+
+D. COURIER EARNINGS REPORT
+
+Display the API-078 report within the approved admin reporting area.
+
+Include:
+
+- Courier name
+- Completed delivery count
+- Earned amount
+- Currency
+- Date filtering
+- Courier filtering
+- Pagination
+- Loading state
+- Empty state
+- Error state
+
+E. DRILLDOWNS
+
+Connect applicable dashboard metrics to existing authorized screens:
+
+- Orders
+- Inventory
+- Dispatch
+- Finance
+- Existing courier management or reporting views
+
+Only use routes that already exist and are permitted by UXD and ASD.
+
+Do not create future-stage recovery or audit screens.
+
+F. RESPONSIVE DESIGN
+
+Ensure the dashboard works on:
+
+- Desktop
+- Tablet
+- Mobile
+
+Use the existing admin layout and design system.
+
+Avoid horizontal page overflow.
+
+Provide accessible table behavior on smaller screens.
+
+------------------------------------------------------------
+TASK 15 — IMPLEMENT DELIVERY PARTNER EARNINGS UI
+------------------------------------------------------------
+
+UXD Screen:
+
+D06
+
+Route:
+
+/delivery/earnings
+
+Use API-069.
+
+Implement the delivery partner earnings dashboard.
+
+A. EARNINGS SUMMARY
+
+Display:
+
+- Today's completed deliveries
+- Today's earned amount
+- Selected period completed deliveries
+- Selected period earned amount
+- Currency
+- Configured store time zone
+
+Ensure today's values remain accurate when a historical range is selected, using the approved endpoint.
+
+B. DATE FILTER
+
+Implement:
+
+- Today default
+- From date
+- To date
+- Apply filter
+- Reset
+- Validation feedback
+
+C. DAILY EARNINGS CHART
+
+Use Recharts.
+
+Display:
+
+- Date
+- Completed delivery count
+- Earned payout amount
+
+Provide an accessible table alternative.
+
+D. COMPLETED DELIVERY HISTORY
+
+Display only permitted fields from the shared Assignment DTO.
+
+Include applicable approved information:
+
+- Order reference
+- Completion date and time
+- Earned payout
+- Completed status
+
+Support cursor pagination.
+
+E. UI STATES
+
+Implement:
+
+- Initial loading
+- Loading more
+- No completed deliveries
+- Empty selected range
+- API error
+- Retry
+- Unauthorized access handling
+
+F. PAYOUT TERMINOLOGY
+
+Use wording such as:
+
+- Earnings
+- Earned amount
+- Completed deliveries
+- Total earned
+
+Do not label earnings as:
+
+- Paid out
+- Bank settled
+- Transferred
+- Available for withdrawal
+
+Do not create:
+
+- Withdraw button
+- Wallet
+- Bank account form
+- Payment settlement ledger
+- Automated payout processing
+
+Reuse the existing delivery partner navigation and mobile-friendly layout.
+
+------------------------------------------------------------
+TASK 16 — DATABASE INDEX AND QUERY OPTIMIZATION
+------------------------------------------------------------
+
+Review the existing indexes supporting:
+
+- Notification ownership
+- Notification read state
+- Notification creation time
+- Delivered order reporting
+- Paid Stripe payment reporting
+- Confirmed COD collection reporting
+- Confirmed refund reporting
+- Completed delivery assignments
+- Courier-specific completed assignments
+- Inventory queries
+- Pending dispatch queries
+
+Follow the exact index definitions specified in DSS.
+
+Add only missing approved indexes through explicit migrations.
+
+Do not introduce arbitrary indexes or additional collections.
+
+Verify relevant queries using explain execution statistics against representative test data.
+
+Avoid:
+
+- Unbounded collection reads
+- One database query per dashboard row
+- N+1 courier lookups
+- Unnecessary full document hydration
+- In-memory aggregation of entire collections
+- Unbounded report ranges
+
+Use MongoDB projection and aggregation appropriately.
+
+Ensure repeat execution of the migration is safe.
+
+------------------------------------------------------------
+TASK 17 — IMPLEMENT AUTOMATED TESTS
+------------------------------------------------------------
+
+Use the existing testing framework and project conventions.
+
+Do not introduce a different test runner.
+
+A. NOTIFICATION UNIT TESTS
+
+Test:
+
+1. Valid notification creation.
+2. Invalid recipient.
+3. Invalid notification type.
+4. Maximum title length.
+5. Maximum body length.
+6. Duplicate event prevention.
+7. Different recipients receiving the same business event.
+8. Notification ownership.
+9. Mark-as-read idempotency.
+10. Concurrent mark-as-read requests.
+11. Safe resource links.
+12. Restricted notification content.
+13. Notification and outbox transaction rollback.
+
+B. NOTIFICATION API INTEGRATION TESTS
+
+Implement:
+
+TC-066
+TC-067
+TC-068
+
+Verify:
+
+- Authenticated active user.
+- Unauthenticated user.
+- Suspended/inactive account.
+- Another user's notification.
+- Invalid notification ID.
+- Unread filtering.
+- Type filtering.
+- Pagination.
+- Invalid cursor.
+- Duplicate read request.
+- Preserved initial readAt.
+- Correct unread count.
+
+C. SOCKET.IO TESTS
+
+Implement the applicable SOCK-06 coverage.
+
+Verify:
+
+- Correct private user room.
+- No cross-user notification leakage.
+- No delivery before transaction commit.
+- No event after rollback.
+- Outbox retry handling.
+- Duplicate event delivery.
+- REST recovery after reconnect.
+- No OTP or private address in payload.
+- Listener cleanup.
+- Correct unread-count reconciliation.
+
+D. REPORTING UNIT TESTS
+
+Verify:
+
+- Valid date range.
+- Invalid calendar date.
+- Reversed date range.
+- Maximum reporting range.
+- Default store-local today.
+- Local midnight boundaries.
+- Exclusive end boundary.
+- Empty reports.
+- Integer paise calculations.
+- Negative net receipts.
+- Completed gross sales.
+- Paid online receipts.
+- Confirmed COD collections.
+- Confirmed refunds.
+- Pending refunds excluded.
+- Cancelled orders excluded from completed gross sales.
+- Unpaid orders excluded.
+- Late and excess receipts.
+- Duplicate webhook effects.
+- Multiple refund records.
+- Multiple assignment attempts.
+- Historical payout-rate changes.
+
+E. EARNINGS AND DASHBOARD API TESTS
+
+Implement:
+
+TC-069
+TC-077
+TC-078
+
+Verify:
+
+- Delivery partner sees only own earnings.
+- Customer cannot access admin reports.
+- Delivery partner cannot access admin reports.
+- Admin financial reporting permissions.
+- Invalid date ranges.
+- Correct completed assignment count.
+- Historical payout snapshot accuracy.
+- Pagination does not change aggregate totals.
+- Courier filtering.
+- Daily chart totals reconcile.
+- Financial totals reconcile with fixture ledgers.
+
+F. UI TESTS
+
+Implement applicable coverage for:
+
+UI-A09
+UI-M01
+UI-D06
+
+Verify:
+
+- Notification badge
+- Unread filter
+- Mark-as-read
+- Safe notification navigation
+- Dashboard date filtering
+- Financial metrics
+- Empty chart
+- Accessible chart table
+- Delivery earnings history
+- Mobile usability
+- Loading states
+- Error states
+- Unauthorized access
+
+------------------------------------------------------------
+TASK 18 — FINANCIAL RECONCILIATION FIXTURE
+------------------------------------------------------------
+
+Create isolated automated test fixtures using the existing test database and fixture factories.
+
+Do not insert demonstration records into production data.
+
+Use this reconciliation scenario as a test example.
+
+Within one reporting period:
+
+Order A:
+- Delivered
+- Stripe payment confirmed
+- Order total: 10000 paise
+- Online receipt: 10000 paise
+- Completed assignment payout: 4000 paise
+
+Order B:
+- Delivered
+- COD payment collected
+- Order total: 20000 paise
+- COD receipt: 20000 paise
+- Completed assignment payout: 5000 paise
+
+Order C:
+- Cancelled
+- Unpaid
+- Order total: 15000 paise
+- No receipt
+- No earned payout
+
+Additional independent ledger fixtures:
+- Verified excess Stripe receipt: 3000 paise
+- Confirmed refund: 3000 paise
+- Failed assignment attempt with an unearned payout snapshot
+- Pending refund excluded from confirmed refunds
+
+Build these records according to the existing schema and approved payment/refund state rules.
+
+Expected results:
+
+Completed gross sales:
+30000 paise = ₹300.00
+
+Online receipts:
+13000 paise = ₹130.00
+
+COD collected:
+20000 paise = ₹200.00
+
+Confirmed refunds:
+3000 paise = ₹30.00
+
+Net receipts:
+30000 paise = ₹300.00
+
+Courier earned payout:
+9000 paise = ₹90.00
+
+Completed delivery count:
+2
+
+The cancelled unpaid order must contribute zero to completed sales.
+
+The failed assignment must contribute zero to earned payout.
+
+The pending refund must contribute zero to confirmed refunds.
+
+Changing the current configured courier payout rate after these deliveries must not change historical earnings.
+
+============================================================
+4. Verification Checklist (Before Moving On):
+============================================================
+
+Perform all applicable verification from the monorepo root.
+
+Use the existing project scripts.
+
+A. INSTALLATION AND STATIC VERIFICATION
+
+Run:
+
+npm ci
+
+npm run typecheck
+
+npm run lint
+
+Expected:
+
+- Dependencies install successfully.
+- No TypeScript errors.
+- No unresolved imports.
+- No newly introduced lint errors.
+- No missing package exports.
+
+B. DATABASE VERIFICATION
+
+Use the configured development or test database.
+
+Never execute development fixtures against production.
+
+Run:
+
+npm run db:migrate -- --plan
+
+npm run db:migrate -- --apply
+
+npm run db:verify
+
+Repeat:
+
+npm run db:migrate -- --apply
+
+Verify:
+
+- Required notification indexes exist.
+- No duplicate indexes.
+- Existing collections remain intact.
+- Existing data remains intact.
+- Migration is idempotent.
+- Reporting queries use appropriate indexes.
+
+C. AUTOMATED TESTS
+
+Run:
+
+npm run test:unit
+
+npm run test:integration
+
+npm run build
+
+Run the existing end-to-end test script with its required local services:
+
+npm run test:e2e
+
+Use existing workspace-specific commands where already configured.
+
+Do not silently skip failing tests.
+
+D. START DEVELOPMENT SERVERS
+
+Terminal 1:
+
+npm run dev:web
+
+Terminal 2:
+
+npm run dev:realtime
+
+Ensure the configured MongoDB environment and existing background worker infrastructure are running.
+
+Use separate browser profiles for:
+
+- Customer A
+- Customer B
+- Admin
+- Delivery Partner A
+- Delivery Partner B
+
+E. MANUAL NOTIFICATION API TESTS
+
+Use authenticated browser sessions or the existing Postman/Thunder Client authentication setup.
+
+TEST 1 — List notifications
+
+GET /api/notifications?limit=20
+
+Expected:
+
+- HTTP 200
+- Only own notifications
+- Latest notifications first
+- Valid pagination metadata
+
+TEST 2 — List unread notifications
+
+GET /api/notifications?unreadOnly=true&limit=20
+
+Expected:
+
+Only unread notifications.
+
+TEST 3 — Get unread count
+
+GET /api/notifications/unread-count
+
+Expected data:
+
+{
+  "unreadCount": 2
+}
+
+Use a fixture with exactly two unread notifications.
+
+TEST 4 — Mark notification as read
+
+PATCH /api/notifications/{actualOwnedNotificationId}/read
+
+Body:
+
+None
+
+Expected:
+
+- HTTP 200
+- readAt populated
+- Unread count reduced by one
+
+TEST 5 — Repeat mark-as-read
+
+Repeat the same PATCH request.
+
+Expected:
+
+- HTTP 200
+- Original readAt preserved
+- Unread count unchanged
+
+TEST 6 — Unauthorized notification
+
+As Customer B, attempt to read Customer A's notification.
+
+Expected:
+
+HTTP 404 — NOT_FOUND
+
+TEST 7 — Notification persistence
+
+- Generate an approved order event.
+- Receive a notification.
+- Refresh the browser.
+- Log out and log back in.
+
+Expected:
+
+The persisted notification remains available according to its retention policy.
+
+F. REALTIME NOTIFICATION TEST
+
+1. Log in as Customer A.
+2. Log in as Customer B in another browser profile.
+3. Log in as Admin.
+4. Trigger a permitted order action for Customer A.
+5. Observe the notification bell for Customer A.
+6. Verify Customer B receives no private event.
+7. Disconnect Customer A's socket.
+8. Trigger another applicable notification.
+9. Reconnect Customer A.
+
+Expected:
+
+- Correct recipient receives the notification.
+- Unread count updates.
+- No duplicate notification appears.
+- Missed notifications recover through REST.
+- No unauthorized recipient receives private information.
+
+G. ADMIN DASHBOARD TEST
+
+As Admin:
+
+GET /api/admin/dashboard
+
+GET /api/admin/dashboard?from=2026-12-01&to=2026-12-12
+
+Expected:
+
+- HTTP 200
+- Correct configured currency
+- Correct configured store time zone
+- Accurate order counts
+- Accurate completed gross sales
+- Accurate online receipts
+- Accurate COD collections
+- Accurate confirmed refunds
+- Accurate net receipts
+- Accurate courier obligations
+- Accurate daily chart values
+
+Use dates matching the test fixtures where necessary.
+
+Then open:
+
+/admin
+
+Verify:
+
+- Dashboard cards display actual API values.
+- Date filters update all applicable metrics.
+- Chart totals reconcile.
+- Empty ranges display appropriate empty states.
+- Dashboard remains usable on mobile.
+
+H. DELIVERY EARNINGS TEST
+
+As Delivery Partner A:
+
+GET /api/delivery/earnings
+
+GET /api/delivery/earnings?from=2026-12-01&to=2026-12-12&limit=20
+
+Expected:
+
+- Only authenticated delivery partner's records.
+- Only Completed assignments contribute.
+- Correct historical payoutMinor values.
+- Correct daily count and earnings.
+- Correct paginated history.
+
+Open:
+
+/delivery/earnings
+
+Verify:
+
+- Today's completed delivery count.
+- Today's earned amount.
+- Historical date range.
+- Earnings chart.
+- Earnings history.
+- No settlement or withdrawal claims.
+
+I. ADMIN COURIER EARNINGS TEST
+
+As Admin:
+
+GET /api/admin/courier-earnings?limit=20
+
+GET /api/admin/courier-earnings?courierId={actualCourierId}&from=2026-12-01&to=2026-12-12
+
+Expected:
+
+- Correct courier grouping.
+- Correct completed counts.
+- Correct immutable payout totals.
+- Correct pagination.
+- No failed assignment earnings.
+
+J. INVALID INPUT TESTS
+
+GET /api/admin/dashboard?from=2026-12-12&to=2026-12-01
+
+GET /api/delivery/earnings?from=invalid&to=2026-12-12
+
+GET /api/admin/dashboard?from=2026-01-01&to=2026-12-31
+
+Expected:
+
+HTTP 400 — DATE_RANGE_INVALID
+
+GET /api/notifications?limit=101
+
+Expected:
+
+HTTP 400 using the approved validation error contract.
+
+K. HISTORICAL PAYOUT TEST
+
+1. Complete a delivery with a payout snapshot of 4000 paise.
+2. Change the configured payout rate to 6000 paise through existing approved settings.
+3. Complete a new assignment using the new payout.
+4. Retrieve earnings for both deliveries.
+
+Expected:
+
+First delivery: ₹40.00
+Second delivery: ₹60.00
+Combined earnings: ₹100.00
+
+Historical earnings must remain unchanged.
+
+L. REGRESSION TEST
+
+Confirm that the following existing functionality still works:
+
+- Authentication
+- Role authorization
+- Catalog
+- Cart
+- Checkout
+- COD
+- Stripe payments
+- Refunds
+- Order processing
+- Dispatch
+- Delivery assignment
+- GPS tracking
+- Assignment chat
+- OTP verification
+- Delivery completion
+- Existing Socket.io connections
+- Existing outbox processing
+
+M. STAGE 15 EXIT GATE
+
+Stage 15 is complete only when:
+
+[ ] API-066 works.
+[ ] API-067 works.
+[ ] API-068 works.
+[ ] API-069 works.
+[ ] API-077 works.
+[ ] API-078 works.
+[ ] A09 notification screen works.
+[ ] M01 admin dashboard works.
+[ ] D06 delivery earnings screen works.
+[ ] Persistent notifications survive reload.
+[ ] Notification privacy is enforced.
+[ ] Read requests are idempotent.
+[ ] notification-created works through the durable outbox.
+[ ] Reconnect recovery works.
+[ ] Dashboard financial figures reconcile.
+[ ] Historical payout snapshots remain unchanged.
+[ ] Failed assignments generate no earnings.
+[ ] Store-time-zone boundaries are correct.
+[ ] Recharts visualizations work.
+[ ] Accessible chart alternatives work.
+[ ] Type checking passes.
+[ ] Lint passes.
+[ ] Unit tests pass.
+[ ] Integration tests pass.
+[ ] Production build passes.
+[ ] Applicable end-to-end tests pass.
+[ ] Previous stages remain functional.
+[ ] Applicable AC-12 requirements pass.
+
+If any check cannot be executed because of unavailable credentials, external services or environment limitations, report it as NOT RUN with the exact reason.
+
+Never report an unexecuted check as passed.
+
+============================================================
+5. `PROJECT_MEMORY.md` Update Instruction:
+============================================================
+
+Update the existing root PROJECT_MEMORY.md after implementation.
+
+Do not delete or overwrite previous stage history.
+
+Keep the document concise, accurate and useful for future AI Studio prompts.
+
+Update the following sections.
+
+A. ARCHITECTURE & CONVENTIONS
+
+Record:
+
+- Existing monorepo architecture.
+- Existing pinned dependency versions.
+- Recharts implementation.
+- Durable notification processing.
+- User-scoped notification delivery.
+- Private Socket.io room authorization.
+- REST notification recovery.
+- Integer paise currency calculations.
+- Store-time-zone reporting.
+- UTC database boundaries.
+- Immutable courier payout snapshots.
+- Existing retention and migration conventions.
+
+B. FILE REGISTRY
+
+Register every created or modified file.
+
+For each file include:
+
+- Exact relative file path
+- Created or modified
+- One-line responsibility
+
+Include:
+
+- Notification schemas
+- Notification contracts
+- Notification services
+- Reporting services
+- API route handlers
+- Socket.io handlers
+- Outbox integrations
+- Notification UI
+- Admin dashboard
+- Earnings dashboard
+- Chart components
+- Database migration files
+- Test files
+- Fixture files
+
+Do not register files that were never created.
+
+C. DATABASE REGISTRY
+
+Update the registry for:
+
+notifications
+eventoutboxes
+orders
+paymentattempts
+refunds
+deliveryassignments
+
+Document:
+
+- Key fields
+- ObjectId references
+- Notification deduplication index
+- Notification unread index
+- Notification listing index
+- Existing or newly applied reporting indexes
+- Financial aggregation source fields
+- Immutable assignment payoutMinor
+- UTC timestamp conventions
+
+Record whether existing indexes were reused or new migrations were applied.
+
+D. API & REALTIME REGISTRY
+
+Register the following completed endpoints:
+
+API-066
+GET /api/notifications
+
+API-067
+GET /api/notifications/unread-count
+
+API-068
+PATCH /api/notifications/{id}/read
+
+API-069
+GET /api/delivery/earnings
+
+API-077
+GET /api/admin/dashboard
+
+API-078
+GET /api/admin/courier-earnings
+
+For each endpoint document:
+
+- Authorization
+- Request parameters
+- Response DTO
+- Important validation rules
+- Related domain service
+- Relevant error codes
+
+Register the Socket.io event:
+
+notification-created
+
+Record:
+
+- Direction
+- Authorized room
+- Payload contract
+- Outbox integration
+- Deduplication behavior
+- REST reconnect recovery
+
+Register required environment variable names only.
+
+Never include actual secrets or credentials.
+
+Do not introduce unnecessary new environment variables.
+
+E. UI SCREEN REGISTRY
+
+Register:
+
+A09 — /notifications
+M01 — /admin
+D06 — /delivery/earnings
+
+Document their:
+
+- Authorized roles
+- Supporting APIs
+- Components
+- Loading and error states
+- Realtime behavior
+- Chart dependencies
+
+F. FINANCIAL REPORTING RULES
+
+Record these rules for future stages:
+
+Completed gross sales:
+Delivered order pricing.totalMinor within deliveredAt bounds.
+
+Online receipts:
+Verified Paid Stripe payment settledAmountMinor within paidAt bounds.
+
+COD collections:
+Confirmed Paid COD settledAmountMinor within applicable collection bounds.
+
+Refunds:
+Refunded amountMinor within confirmedAt bounds.
+
+Net receipts:
+Online receipts + COD collections - confirmed refunds.
+
+Courier earnings:
+Completed delivery assignment payoutMinor within completedAt bounds.
+
+Historical earnings:
+Always use immutable assignment payout snapshots.
+
+Reporting dates:
+Configured store-local calendar boundaries converted to UTC.
+
+G. VERIFICATION REGISTRY
+
+Record:
+
+- Commands actually executed
+- Tests actually passed
+- Tests failed
+- Tests not run
+- Migration status
+- Financial reconciliation results
+- Known unresolved issues
+- Manual verification still required
+
+H. PROGRESS TRACKER
+
+Preserve the actual recorded completion status of Stages 00–14.
+
+Update:
+
+Stage 15 — Notifications, Analytics & Dashboards
+
+Mark COMPLETED only when all required exit criteria have been verified.
+
+Otherwise mark:
+
+IMPLEMENTED — VERIFICATION PENDING
+
+or:
+
+BLOCKED — FIX REQUIRED
+
+Next pending stage:
+
+Stage 16 — Audit, Recovery and Worker Hardening
+
+Do not start Stage 16.
+
+============================================================
+FINAL RESPONSE REQUIREMENTS
+============================================================
+
+After completing Stage 15, provide a concise implementation report containing:
+
+1. Implementation summary.
+2. Complete list of created files.
+3. Complete list of modified files.
+4. Database indexes and migrations.
+5. Six implemented REST endpoints.
+6. Socket.io notification integration.
+7. Three implemented UI screens.
+8. Financial reconciliation results.
+9. Commands executed and their actual results.
+10. Required manual verification steps.
+11. Any remaining errors or blockers.
+12. PROJECT_MEMORY.md update status.
+13. Stage 15 completion status.
+
+Do not generate Stage 16 functionality.
+
+Do not provide a future-stage implementation plan.
+
+Do not make unrelated architectural changes.
+
+Fix any Stage 15 compilation, validation, authorization, database, reporting or integration errors before concluding.
+
+Begin by reading PROJECT_MEMORY.md and inspecting the existing project, then implement Stage 15 completely.

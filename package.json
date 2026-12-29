@@ -1,0 +1,63 @@
+{
+  "name": "quickcart",
+  "private": true,
+  "version": "0.1.0",
+  "description": "QuickCart Release 1.0 hyperlocal grocery delivery monorepo (Stage 01 foundation)",
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0 <25.0.0",
+    "npm": ">=10.9.0"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev:web",
+    "dev:web": "node scripts/ensure-packages-built.mjs && npm run dev --workspace=apps/web",
+    "dev:realtime": "node scripts/ensure-packages-built.mjs && npm run dev --workspace=apps/realtime",
+    "start": "npm run start --workspace=apps/web",
+    "start:realtime": "npm run start --workspace=apps/realtime",
+    "build:packages": "npm run build --workspace=packages/contracts && npm run build --workspace=packages/persistence && npm run build --workspace=packages/integrations && npm run build --workspace=packages/domain",
+    "build": "npm run build:packages && npm run build --workspace=apps/web && npm run build --workspace=apps/realtime",
+    "typecheck": "npm run build:packages && npm run typecheck --workspace=apps/web && npm run typecheck --workspace=apps/realtime && tsc --noEmit -p tsconfig.tests.json",
+    "lint": "npm run build:packages && npm run lint --workspace=packages/contracts && npm run lint --workspace=packages/persistence && npm run lint --workspace=packages/integrations && npm run lint --workspace=packages/domain && npm run lint --workspace=apps/realtime && npm run lint --workspace=apps/web && eslint tests scripts",
+    "format": "prettier --write \"apps/**/*.{ts,tsx,js,mjs,css}\" \"packages/**/*.{ts,tsx,js,mjs}\" \"tests/**/*.ts\" \"scripts/**/*.{ts,mjs}\" \"*.json\"",
+    "format:check": "prettier --check \"apps/**/*.{ts,tsx,js,mjs,css}\" \"packages/**/*.{ts,tsx,js,mjs}\" \"tests/**/*.ts\" \"scripts/**/*.{ts,mjs}\" \"*.json\"",
+    "test:unit": "npm run build:packages && vitest run tests/unit",
+    "test:integration": "npm run build:packages && tsx scripts/run-integration.ts",
+    "test:coverage": "tsx scripts/run-coverage.ts",
+    "test:e2e": "tsx scripts/run-e2e-qa.ts",
+    "db:migrate": "npm run build:packages && tsx scripts/db-migrate.ts",
+    "db:verify": "npm run build:packages && tsx scripts/db-verify.ts",
+    "db:seed:dev": "npm run build:packages && tsx scripts/db-seed-dev.ts",
+    "admin:bootstrap": "npm run build:packages && tsx scripts/bootstrap-admin.ts",
+    "env:check": "npm run build:packages && tsx scripts/validate-env.ts",
+    "openapi:generate": "npm run build:packages && tsx scripts/generate-contracts-specs.ts",
+    "openapi:verify": "npm run build:packages && tsx scripts/verify-contracts-parity.ts --mode=openapi",
+    "socket:verify": "npm run build:packages && tsx scripts/verify-contracts-parity.ts --mode=socket",
+    "traceability:verify": "npm run build:packages && tsx scripts/verify-contracts-parity.ts --mode=traceability",
+    "recovery:verify": "tsx scripts/verify-recovery-readiness.ts",
+    "perf:probe": "npm run build:packages && tsx scripts/perf-probe.ts",
+    "security:scan": "tsx scripts/security-scan.ts",
+    "clean": "node scripts/clean.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "@types/node": "24.19.4",
+    "eslint": "9.39.5",
+    "prettier": "3.10.2",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "@reduxjs/toolkit": "^2.16.0",
+    "@types/leaflet": "^1.9.23",
+    "leaflet": "^1.9.4",
+    "react-redux": "^9.3.1",
+    "recharts": "^3.11.3",
+    "socket.io-client": "4.8.4"
+  }
+}

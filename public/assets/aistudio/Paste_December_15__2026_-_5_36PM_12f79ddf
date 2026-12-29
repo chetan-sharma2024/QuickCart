@@ -1,0 +1,2964 @@
+QUICKCART — STAGE 18
+DEPLOYMENT, LAUNCH & STABILIZATION
+FINAL IMPLEMENTATION STAGE
+
+You are the Lead Software Architect, Senior DevOps Engineer, Site Reliability Engineer and Release Manager responsible for deploying QuickCart, a production-oriented, real-time grocery delivery and e-commerce platform.
+
+Continue the existing project after Stage 17.
+
+Implement ONLY Stage 18 — Deployment, Launch and Stabilization.
+
+This is the final implementation stage of the approved QuickCart development roadmap.
+
+Your responsibility is to prepare the complete application for deployment, configure the approved hosting architecture, validate production compatibility, prepare deployment automation, establish monitoring and recovery procedures, verify launch readiness and produce complete operational documentation.
+
+The application must remain consistent with everything implemented during Stages 00–17.
+
+Do not recreate the project.
+
+Do not introduce new business features.
+
+Do not change the approved architecture.
+
+Complete all deployment preparation that can be performed inside the current workspace.
+
+For external configuration requiring cloud accounts, credentials, paid infrastructure or manual approval, provide exact instructions and report the current status accurately.
+
+Do not perform live production deployment, enable real payments or incur infrastructure charges without explicit authorization and the required release approvals.
+
+============================================================
+1. Context & Files to Attach:
+============================================================
+
+Read PROJECT_MEMORY.md completely before making any changes.
+
+Inspect the complete existing QuickCart repository, Stage 16 operational runbook and Stage 17 release candidate evidence.
+
+A. ENGINEERING SPECIFICATION DOCUMENTS
+
+Use the following eight approved engineering documents as the authoritative source of truth.
+
+1. QuickCart_Product_Requirements_Document_v1.1.pdf
+2. QuickCart_Technical_Architecture_Document_v1.1.pdf
+3. QuickCart_Data_Schema_Specification_v1.1.pdf
+4. QuickCart_API_Specification_Document_v1.0.pdf
+5. QuickCart_UI_UX_Design_Specification_v1.0.pdf
+6. QuickCart_Development_Roadmap_and_Implementation_Plan_v1.0.pdf
+7. QuickCart_Testing_and_Quality_Assurance_Specification_v1.0.pdf
+8. QuickCart_Deployment_and_DevOps_Guide_v1.0.pdf
+
+Use the attached copies even if their filenames contain additional download suffixes.
+
+B. RELEVANT SPECIFICATION SECTIONS
+
+PRD v1.1
+
+- §13 — Business rules
+- §§16–18 — Verification, acceptance and release requirements
+- NFR-8 — Availability and recovery
+- NFR-9 — Compatibility
+- NFR-10 — Deployment and operational requirements
+- AC-01 through AC-12
+
+TAD v1.1
+
+- §§03–04 — Repository and architecture
+- §12 — Realtime infrastructure
+- §§18–22 — Security, deployment, workers, verification and release
+
+DSS v1.1
+
+- §§20–26
+- Worker leases and recovery
+- Database invariants
+- All 23 collections
+- All approved indexes
+- §25 — Migration, privacy and backup
+
+ASD v1.0
+
+- §23 — Store settings and service health
+- §24 — Internal worker and provider boundaries
+- §§25–27 — Socket.io contracts
+- §§28–30 — Security, verification and contract decisions
+- API-040 — Stripe webhook
+- API-081 — Liveness
+- API-082 — Readiness
+- API-083 — Optional internal broadcast
+
+UXD v1.0
+
+- §§16–21
+- All customer, admin and delivery role workflows
+- Production smoke verification
+- Accessibility and degraded network behavior
+
+DRP v1.0
+
+- Stage 18 — Deployment, launch and stabilization
+- Page 22
+- Prerequisite — Stage 17
+- G5 final release gate
+
+TQS v1.0
+
+- §35 — Performance, load and availability
+- §36 — End-to-end acceptance
+- §38 — Database verification
+- §39 — CI and defect handling
+- §40 — Release approval and decisions
+- §41 — QA handoff
+
+DVG v1.0 — PRIMARY DEPLOYMENT AUTHORITY
+
+- §01 — Deployment topology and service boundaries
+- §02 — Environment isolation and access
+- §03 — Repository and local setup
+- §04 — Configuration, core and identity
+- §05 — Configuration, finance, media and realtime
+- §06 — Configuration, verification and operations
+- §07 — MongoDB Atlas provisioning and indexing
+- §08 — Vercel web/API deployment
+- §09 — Persistent Socket.io and worker deployment
+- §10 — Provider integration and sandbox checks
+- §11 — CI pipeline and protected delivery
+- §12 — CD, migrations and compatibility
+- §13 — Initial production bootstrap
+- §14 — Monitoring, alerts and service objectives
+- §15 — Durable jobs and reconciliation
+- §16 — Security, privacy and key rotation
+- §17 — Scaling, capacity and cost controls
+- §18 — Incident response and rollback
+- §19 — Backup, restore and disaster recovery
+- §20 — Production smoke and stabilization
+- §21 — Release gates and decision register
+- §22 — Operational handoff and source register
+
+C. EXISTING PROJECT FILES AND FOLDERS
+
+Read the complete existing project.
+
+Root:
+
+- PROJECT_MEMORY.md
+- package.json
+- package-lock.json
+- tsconfig.json, where present
+- Existing shared TypeScript configuration
+- Existing ESLint configuration
+- .env.example
+- .gitignore
+- Existing Node.js runtime configuration
+- Existing workspace configuration
+- Existing deployment configuration
+- Existing CI/CD configuration
+- .github/workflows/, where present
+- docs/
+- scripts/
+- tests/
+
+Web application:
+
+- apps/web/
+- apps/web/package.json
+- apps/web/src/app/
+- apps/web/src/components/
+- apps/web/src/store/
+- Existing Next.js configuration
+- Existing Auth.js/NextAuth configuration
+- Existing environment validation
+- Existing API route handlers
+- Existing health endpoints
+- Existing payment webhook handler
+- Existing Socket.io client configuration
+- Existing map configuration
+
+Persistent realtime application:
+
+- apps/realtime/
+- apps/realtime/package.json
+- apps/realtime/src/
+- apps/realtime/src/jobs/
+- Existing HTTP server
+- Existing Socket.io server
+- Existing environment validation
+- Existing authentication
+- Existing background workers
+- Existing lease processing
+- Existing outbox dispatcher
+- Existing shutdown handling
+
+Shared packages:
+
+- packages/contracts/
+- packages/domain/
+- packages/persistence/
+- packages/integrations/
+
+Existing documentation and evidence:
+
+- Stage 00 scope and decision register
+- Stage 16 operational recovery runbook
+- Stage 17 release candidate evidence
+- Stage 17 requirement traceability matrix
+- Existing OpenAPI 3.1 specification
+- Existing Socket.io schema registry
+- Existing database migration register
+- Existing defect register
+- Existing test reports
+
+Resolve exact existing filenames from PROJECT_MEMORY.md and the repository tree.
+
+Do not attach or print actual production secrets, private keys, database passwords or customer information.
+
+D. APPROVED DEPLOYMENT ARCHITECTURE
+
+Follow the existing Stage 00 decisions and DVG architecture.
+
+Reference deployment topology:
+
+Frontend and REST APIs:
+Next.js application hosted on Vercel.
+
+Realtime server:
+Persistent Node.js Socket.io service hosted on Render.
+
+Background workers:
+Existing persistent worker runtime operating with the realtime service according to the approved architecture.
+
+Database:
+MongoDB Atlas replica set supporting transactions.
+
+Authentication:
+Existing NextAuth/Auth.js authentication.
+
+Online payments:
+Stripe.
+
+Media:
+Cloudinary.
+
+Maps:
+Leaflet with an approved tile provider.
+
+Account verification:
+Existing approved email/SMS provider configuration.
+
+Charts:
+Recharts.
+
+Repository:
+Existing approved Git repository and workspace.
+
+Runtime:
+Approved Node.js 24 runtime according to DVG, subject to the existing pinned project decisions.
+
+Use Render as the DVG reference persistent hosting environment unless an alternative has already been approved in Stage 00.
+
+Do not introduce an alternative hosting architecture independently.
+
+============================================================
+2. Strict Coding & Output Rules (Non-Negotiable):
+============================================================
+
+1. Follow all eight engineering specification documents strictly.
+
+2. Implement only Stage 18 deployment and operational requirements.
+
+3. Preserve the existing monorepo architecture:
+
+   apps/web
+   apps/realtime
+   packages/contracts
+   packages/domain
+   packages/persistence
+   packages/integrations
+
+4. If operating in workspace editing mode, create and modify complete files directly.
+
+5. Output 100% complete files with exact paths when returning code.
+
+6. Never use incomplete code placeholders such as:
+
+   // TODO
+   // implement later
+   // existing code unchanged
+   // ... rest of code
+
+7. Use strict TypeScript.
+
+8. Never use:
+
+   - any
+   - as any
+   - @ts-ignore
+   - @ts-nocheck
+
+9. Use Zod validation for environment configuration, API inputs, outputs, deployment configuration inputs and existing shared contracts.
+
+10. Preserve existing pinned package versions.
+
+11. Do not install alternative business or infrastructure libraries outside approved specifications.
+
+12. Preserve Mongoose:
+
+    autoIndex: false
+
+13. Use explicit database migration commands.
+
+14. Never automatically execute destructive migrations during application startup.
+
+15. Preserve all 23 approved database collections.
+
+16. Preserve all 83 ASD contract identifiers.
+
+17. Preserve all 15 approved Socket.io events.
+
+18. Preserve all 46 approved UI identifiers.
+
+19. Do not add new business API routes, application screens, roles or database collections.
+
+20. Preserve exact role names:
+
+    customer
+    admin
+    delivery
+
+21. Use integer paise for all INR calculations.
+
+22. Preserve UTC timestamps and configured store-time-zone reporting.
+
+23. Preserve Next.js App Router conventions.
+
+24. Await dynamic route parameters.
+
+25. Preserve Leaflet's next/dynamic implementation with ssr: false inside Client Components.
+
+26. Preserve all existing authentication, authorization, transaction, audit, idempotency and worker protections.
+
+27. Never hardcode production URLs, passwords, API keys, account IDs or credentials.
+
+28. Never commit .env files containing actual secrets.
+
+29. Never expose server secrets through NEXT_PUBLIC_* environment variables.
+
+30. Never expose production database credentials to browser code.
+
+31. Never configure a production service to use a test database or a staging service to use production credentials.
+
+32. Never enable automatic production deployment from an arbitrary repository push.
+
+33. Never create publicly accessible administrative bootstrap endpoints.
+
+34. Never create default production administrator credentials.
+
+35. Never perform real financial transactions during automated testing.
+
+36. Never enable live Stripe payments without merchant, tax and refund-policy approval.
+
+37. Never run destructive recovery, load testing or failure injection against production.
+
+38. Never purchase infrastructure, upgrade hosting plans or incur charges automatically.
+
+39. Do not claim a cloud deployment exists unless it has been performed and verified.
+
+40. Do not fabricate deployment URLs, credentials, backup evidence, monitoring results or release approvals.
+
+41. Treat unavailable external configuration as a documented blocker while continuing every independent workspace task.
+
+42. Do not implement additional business features after completing this stage.
+
+============================================================
+3. Exact Implementation Tasks:
+============================================================
+
+------------------------------------------------------------
+TASK 1 — VERIFY STAGE 17 RELEASE CANDIDATE
+------------------------------------------------------------
+
+Read the existing Stage 17 release candidate report.
+
+Verify:
+
+- Actual candidate source revision.
+- Existing commit SHA where available.
+- Existing build hash where available.
+- Approved dependency lockfile.
+- TypeScript verification.
+- Lint verification.
+- Production build verification.
+- API contract coverage.
+- Socket.io coverage.
+- UI verification.
+- Database verification.
+- Security verification.
+- Performance verification.
+- Accessibility verification.
+- Backup restore evidence.
+- Rollback evidence.
+- Outstanding defects.
+- AC-01 through AC-12 evidence.
+- G4 release status.
+
+Do not assume Stage 17 passed merely because its prompt was previously executed.
+
+Identify unresolved:
+
+- Critical defects
+- High security defects
+- Data integrity defects
+- Missing mandatory workflows
+- Missing deployment prerequisites
+- Unapproved production decisions
+- Missing external credentials
+
+Fix verified deployment-related defects.
+
+If the release candidate is not approved, continue safe deployment preparation and staging verification.
+
+Keep production promotion blocked until the applicable release requirements are satisfied.
+
+------------------------------------------------------------
+TASK 2 — VERIFY RELEASE DECISIONS
+------------------------------------------------------------
+
+Read the existing Stage 00 decision register.
+
+Verify the status of:
+
+D-01 — Store configuration
+
+- Store geography
+- Currency
+- Store time zone
+- Delivery radius
+- Store hours
+- Delivery fee
+- Minimum order subtotal
+- Free delivery threshold
+- Courier payout
+
+D-02 — Merchant and finance
+
+- Stripe merchant eligibility
+- Applicable tax policy
+- Refund policy
+- Approved payment methods
+- Live payment authorization
+
+D-03 — Verification and identity
+
+- Approved account verification provider
+- Email delivery configuration
+- SMS delivery configuration where applicable
+- Password and token policies
+- Session lifetime
+- Recovery policy
+
+D-04 — Privacy
+
+- Personal data handling
+- Chat retention
+- Notification retention
+- Tracking retention
+- Location access
+- Administrator visibility
+- Approved deletion policy
+
+D-05 — Hosting and operations
+
+- Hosting region
+- Hosting provider
+- Runtime size
+- Expected traffic
+- Database capacity
+- Backup policy
+- RPO and RTO
+- Alert thresholds
+- Infrastructure budget
+
+D-06 — Future scope
+
+Keep future features outside the current release.
+
+Also review ASD §30 decisions covering:
+
+- Generic command idempotency replay
+- Quote lifetime
+- Token lifetime
+- Socket heartbeat limits
+- Aggregate OTP limits
+- Rate-limit thresholds
+
+Do not treat proposed specification values as automatically approved production values.
+
+Produce a decision register showing:
+
+- Approved
+- Pending
+- Blocked
+- Not applicable
+
+Keep affected capabilities disabled when required approvals are missing.
+
+------------------------------------------------------------
+TASK 3 — VERIFY MONOREPO DEPLOYMENT COMPATIBILITY
+------------------------------------------------------------
+
+Inspect root package.json and workspace packages.
+
+Ensure the existing project can be installed and built from a clean repository checkout.
+
+Verify the approved workspace scripts:
+
+npm ci
+
+npm run typecheck
+
+npm run lint
+
+npm run test:unit
+
+npm run test:integration
+
+npm run build
+
+npm run test:e2e
+
+npm run security:scan
+
+Verify individual workspace builds:
+
+npm run build --workspace=apps/web
+
+npm run build --workspace=apps/realtime
+
+Verify persistent runtime startup:
+
+npm run start --workspace=apps/realtime
+
+Ensure:
+
+- Workspace dependencies resolve correctly.
+- Shared packages compile correctly.
+- Production runtime imports resolve.
+- Build order is correct.
+- No local absolute paths are used.
+- No imports depend on untracked development files.
+- Development-only packages are not required by production runtime code.
+- Server-only modules are not imported into browser components.
+- Runtime configuration is compatible with the approved Node version.
+- Production builds do not require access to real customer data.
+
+Correct verified deployment-related build problems.
+
+Do not recreate the existing package architecture.
+
+If an approved script is missing, implement it through the existing scripting conventions.
+
+------------------------------------------------------------
+TASK 4 — COMPLETE ENVIRONMENT VARIABLE CONFIGURATION
+------------------------------------------------------------
+
+Follow DVG §§02 and 04–06.
+
+Inspect every actual environment variable currently referenced by:
+
+- Web application
+- Realtime service
+- Background workers
+- Database connection
+- Authentication
+- Stripe
+- Cloudinary
+- Map provider
+- Account verification provider
+- OTP encryption
+- Socket authorization
+- Monitoring
+- Migration scripts
+
+Complete the existing .env.example file and environment documentation.
+
+Use variable names only with empty values or clearly documented non-secret examples.
+
+Never insert real credentials.
+
+A. CORE CONFIGURATION
+
+Review applicable approved names:
+
+ENVIRONMENT
+NODE_ENV
+MONGODB_URI
+APP_ORIGIN
+LOG_LEVEL
+
+B. AUTHENTICATION
+
+Use the exact variable names required by the installed authentication version.
+
+Approved reference names:
+
+AUTH_SECRET
+AUTH_URL
+
+or, where required by the existing version:
+
+NEXTAUTH_SECRET
+NEXTAUTH_URL
+
+Also review:
+
+GOOGLE_CLIENT_ID
+GOOGLE_CLIENT_SECRET
+
+Do not define conflicting aliases.
+
+C. STRIPE
+
+Review:
+
+STRIPE_SECRET_KEY
+STRIPE_WEBHOOK_SECRET
+STRIPE_API_VERSION
+
+Include the existing public Stripe configuration only if the implementation requires it.
+
+Keep all secret keys server-side.
+
+D. CLOUDINARY
+
+Review:
+
+CLOUDINARY_CLOUD_NAME
+CLOUDINARY_API_KEY
+CLOUDINARY_API_SECRET
+
+E. SOCKET.IO
+
+Review:
+
+NEXT_PUBLIC_SOCKET_URL
+SOCKET_ALLOWED_ORIGINS
+SOCKET_TOKEN_SIGNING_KEY
+SOCKET_TOKEN_VERIFY_KEY
+
+Preserve the approved socket token architecture.
+
+INTERNAL_SOCKET_SECRET must only be required if the optional API-083 bridge is enabled.
+
+F. ACCOUNT VERIFICATION
+
+Use only the selected existing provider configuration.
+
+Applicable reference names:
+
+EMAIL_PROVIDER_KEY
+SMS_PROVIDER_KEY
+
+Preserve the actual approved provider-specific names.
+
+Do not introduce an additional messaging provider.
+
+G. DELIVERY OTP
+
+Review:
+
+OTP_ENCRYPTION_KEY
+OTP_HMAC_KEY
+
+Preserve separate encryption and verification keys.
+
+Preserve existing key IDs and rotation requirements.
+
+Never expose delivery OTP secrets to client components.
+
+H. MAP CONFIGURATION
+
+Review:
+
+NEXT_PUBLIC_MAP_TILE_URL
+
+Also verify existing attribution and approved public provider token configuration where required.
+
+I. BACKGROUND WORKERS
+
+Review existing approved configuration for:
+
+WORKER_POLL_MS
+WORKER_LEASE_MS
+WORKER_MAX_ATTEMPTS
+
+Also verify:
+
+- Bounded concurrency
+- Retry timing
+- Provider timeout
+- Worker shutdown limits
+- Lease renewal timing
+
+J. MONITORING
+
+Use existing selected integrations.
+
+Applicable proposed names:
+
+ERROR_REPORTING_DSN
+OTEL_EXPORTER_OTLP_ENDPOINT
+
+Do not install an unapproved monitoring provider.
+
+K. HOSTING RUNTIME
+
+Verify provider-specific runtime environment variables including:
+
+PORT
+
+Use the actual existing environment variable registry.
+
+Names introduced as proposals in DVG must be reconciled with existing approved names before use.
+
+Create an environment reference table containing:
+
+- Variable name
+- Required or optional
+- Secret or public
+- Web runtime
+- Realtime runtime
+- Worker runtime
+- Build-time or runtime
+- Local environment
+- Staging environment
+- Production environment
+- Where to obtain the value
+- Validation requirements
+- Rotation requirements where applicable
+
+------------------------------------------------------------
+TASK 5 — IMPLEMENT STARTUP ENVIRONMENT VALIDATION
+------------------------------------------------------------
+
+Create or complete separate existing Zod configuration schemas for:
+
+1. Web application.
+2. Realtime and worker service.
+3. Migration execution where applicable.
+
+Validate:
+
+- Required values.
+- Valid URLs.
+- Correct environment identifiers.
+- Approved HTTPS requirements.
+- Database target consistency.
+- Required secret strength.
+- Worker numeric limits.
+- Allowed origin configuration.
+- Selected provider credentials.
+- Stripe environment consistency.
+- Socket signing and verification configuration.
+
+Required behavior:
+
+- Fail safely when required runtime configuration is missing.
+- Show the missing environment variable name without printing the secret.
+- Reject production/test environment mismatches.
+- Reject invalid numeric configuration.
+- Require feature-specific credentials only when the approved feature is enabled.
+- Preserve separation between NODE_ENV and logical deployment environment.
+
+Do not provide unsafe production fallback secrets.
+
+Do not use hardcoded development credentials.
+
+Ensure public build variables and private runtime variables remain separated.
+
+Verify the application can build under the approved deployment process without accidentally executing production mutations.
+
+------------------------------------------------------------
+TASK 6 — PREPARE MONGODB ATLAS CONFIGURATION
+------------------------------------------------------------
+
+Follow DVG §07 and DSS §25.
+
+QuickCart requires MongoDB transaction support.
+
+Prepare the application for a compatible MongoDB Atlas replica set.
+
+A. CONNECTION MANAGEMENT
+
+Verify:
+
+- Existing Mongoose connection utility.
+- Connection reuse in Next.js.
+- Controlled connection pooling.
+- Persistent service connection lifecycle.
+- Bounded connection timeout.
+- Server selection timeout.
+- Safe connection error handling.
+- Graceful database shutdown.
+- TLS configuration.
+- Correct database target.
+
+Avoid opening a new independent database connection for every API request.
+
+Keep connection pool configuration compatible with the approved hosting capacity.
+
+Do not invent production pool limits.
+
+B. ENVIRONMENT SEPARATION
+
+Document separate database environments for:
+
+- Local development
+- Automated testing
+- Staging
+- Production
+
+Never share production database credentials with automated tests.
+
+C. DATABASE ACCESS
+
+Prepare instructions for:
+
+- Creating the Atlas environment.
+- Selecting a compatible region.
+- Enabling transaction support.
+- Creating least-privilege application users.
+- Creating a separately scoped migration identity.
+- Configuring approved network access.
+- Obtaining the application connection string.
+- Storing the connection string securely.
+
+Do not recommend unrestricted permanent network access as a routine production configuration.
+
+D. COLLECTION VERIFICATION
+
+Verify all 23 approved collections:
+
+01. users
+02. accountlinks
+03. accounttokens
+04. usersessions
+05. categories
+06. groceryitems
+07. inventoryreservations
+08. inventorymovements
+09. storesettings
+10. orders
+11. orderstatushistories
+12. paymentattempts
+13. refunds
+14. webhookevents
+15. deliveryassignments
+16. assignmentdeclines
+17. deliveryotps
+18. chatmessages
+19. chatreadstates
+20. notifications
+21. eventoutboxes
+22. auditlogs
+23. operationjobs
+
+E. MIGRATION PROCEDURE
+
+Verify existing commands:
+
+npm run db:migrate -- --plan
+
+npm run db:migrate -- --apply
+
+npm run db:verify
+
+Required migration behavior:
+
+- Verify target environment.
+- Identify pending migrations.
+- Acquire existing migration lock.
+- Check data compatibility.
+- Detect conflicting unique values.
+- Apply approved backward-compatible migrations.
+- Build required indexes.
+- Record migration checkpoints.
+- Verify resulting indexes.
+- Support safe repeat execution.
+
+Do not run production migrations automatically.
+
+Do not remove existing fields or indexes required by the previous compatible release.
+
+Do not perform destructive data transformations without separate approval.
+
+------------------------------------------------------------
+TASK 7 — PREPARE VERCEL WEB AND API DEPLOYMENT
+------------------------------------------------------------
+
+Follow DVG §08.
+
+Target application:
+
+apps/web
+
+Framework:
+
+Next.js
+
+Hosting:
+
+Vercel
+
+Runtime:
+
+Approved Node.js 24 configuration.
+
+Inspect and correct deployment compatibility for:
+
+- Next.js configuration
+- Workspace package imports
+- Shared package compilation
+- API route handlers
+- Node.js-only dependencies
+- Auth.js/NextAuth
+- Mongoose
+- Stripe
+- Cloudinary
+- Server-side environment variables
+- Public environment variables
+- Static assets
+- Dynamic routes
+- Client-only Leaflet components
+
+Required behavior:
+
+1. Web application builds independently.
+2. Shared monorepo packages resolve.
+3. Server-only dependencies remain server-side.
+4. Mongoose-dependent handlers use the approved Node runtime.
+5. Stripe handlers use the approved Node runtime.
+6. Webhook raw-body verification remains intact.
+7. Private authenticated responses remain protected from public caching.
+8. Existing production health routes continue working.
+9. Browser Socket.io client connects to the persistent realtime service.
+10. Background workers do not execute inside ordinary Vercel request handlers.
+
+Prepare only necessary deployment configuration files.
+
+Do not create redundant Vercel configuration if existing framework configuration already supports the approved deployment.
+
+Document the Vercel setup:
+
+- Import the approved Git repository.
+- Select the correct project root.
+- Configure apps/web as the Next.js application.
+- Ensure shared workspace packages outside the application root are available.
+- Configure the correct install command.
+- Configure the correct build command.
+- Select approved Node runtime.
+- Configure staging variables.
+- Configure production variables separately.
+- Configure stable provider callback domains.
+- Configure approved custom domain where available.
+- Verify HTTPS.
+- Verify health endpoints.
+
+Reference build from repository root:
+
+npm ci
+
+npm run build --workspace=apps/web
+
+Where Vercel executes inside apps/web, provide the equivalent commands appropriate to that working directory.
+
+Verify current provider configuration against official provider documentation when external access is available.
+
+Do not invent a successful Vercel deployment URL.
+
+------------------------------------------------------------
+TASK 8 — PREPARE RENDER SOCKET.IO AND WORKER DEPLOYMENT
+------------------------------------------------------------
+
+Follow DVG §09.
+
+Target application:
+
+apps/realtime
+
+Hosting reference:
+
+Render persistent web service.
+
+Build from the monorepo root.
+
+Reference install command:
+
+npm ci
+
+Build command:
+
+npm run build --workspace=apps/realtime
+
+Start command:
+
+npm run start --workspace=apps/realtime
+
+A. HTTP SERVER
+
+Ensure:
+
+- HTTP server listens on the hosting provider's PORT.
+- Server binds to 0.0.0.0 where required.
+- Production startup uses the compiled approved runtime.
+- Startup validates required configuration.
+- Database connectivity is established safely.
+- Existing health checks work where mirrored.
+- Startup failures produce redacted diagnostic information.
+
+B. SOCKET.IO SERVER
+
+Verify:
+
+- Existing Socket.io server attaches correctly.
+- Secure browser connection works through the approved HTTPS/WSS endpoint.
+- Exact trusted frontend origins are configured.
+- Authentication remains mandatory.
+- Scoped socket token validation works.
+- Existing room authorization remains effective.
+- Session revocation is respected.
+- Unauthorized room access remains denied.
+- Reconnection recovery continues working.
+
+C. BACKGROUND WORKERS
+
+Ensure existing workers start correctly:
+
+- Reservation expiry
+- Delivery offer expiry
+- PaymentSessionCreate
+- PaymentReconcile
+- RefundSubmit
+- RefundReconcile
+- AccountMessage
+- MediaCleanup
+- Retention
+- Webhook processing
+- Outbox processing
+
+Verify:
+
+- No accidental duplicate processing loops.
+- Atomic lease claiming.
+- Retry limits.
+- Worker heartbeat.
+- Dead-letter handling.
+- Safe provider reconciliation.
+- Bounded resource usage.
+
+D. GRACEFUL SHUTDOWN
+
+Implement or complete existing SIGTERM handling.
+
+When shutdown is requested:
+
+1. Mark persistent runtime as not ready.
+2. Stop accepting new worker jobs.
+3. Stop acquiring new leases.
+4. Drain eligible in-flight operations within approved limits.
+5. Close Socket.io connections appropriately.
+6. Close HTTP listener.
+7. Close database connections.
+8. Exit safely.
+
+Ensure interrupted operations recover through existing lease expiration and reconciliation mechanisms.
+
+Never leave an unfinished operation falsely marked Completed.
+
+E. HOSTING PLAN
+
+Use the approved persistent always-on service requirement.
+
+Document that sleeping compute is unsuitable for reliable active trips and continuous background processing.
+
+Do not purchase or upgrade a hosting plan automatically.
+
+Begin with the approved single persistent service instance.
+
+Do not introduce horizontal scaling infrastructure unless explicitly approved and supported by existing architecture.
+
+------------------------------------------------------------
+TASK 9 — VERIFY FRONTEND AND REALTIME CONNECTIVITY
+------------------------------------------------------------
+
+Review the existing Socket.io client configuration.
+
+Ensure it uses the approved environment variable:
+
+NEXT_PUBLIC_SOCKET_URL
+
+Remove verified production dependencies on hardcoded localhost URLs.
+
+Verify environment-specific behavior:
+
+Local:
+Local persistent Socket.io service.
+
+Staging:
+Approved staging realtime service.
+
+Production:
+Approved production realtime service.
+
+Review existing:
+
+SOCKET_ALLOWED_ORIGINS
+
+Ensure approved frontend origins match the correct environment.
+
+Verify:
+
+- Browser application connection.
+- Socket authentication.
+- Private notification events.
+- Delivery offers.
+- Order status updates.
+- Foreground GPS tracking.
+- Assignment-scoped chat.
+- Connection interruption.
+- Reconnection.
+- REST recovery after missed events.
+- Listener cleanup on logout.
+- Revoked session handling.
+
+Do not enable unrestricted origin access.
+
+Do not expose socket signing secrets to browser code.
+
+Do not create separate Socket.io connections for individual features.
+
+------------------------------------------------------------
+TASK 10 — PREPARE AUTHENTICATION AND GOOGLE OAUTH
+------------------------------------------------------------
+
+Follow the existing approved NextAuth/Auth.js implementation.
+
+Verify:
+
+- Correct canonical application URL.
+- Correct authentication secret.
+- Correct environment-specific OAuth client.
+- Correct authentication callback.
+- Secure production cookies.
+- Approved redirect handling.
+- Approved session lifetime.
+- Session revocation.
+- Account linking.
+- Account verification.
+- Staff invitation.
+- Role authorization.
+
+Reference Google callback:
+
+/api/auth/callback/google
+
+Verify this exact callback against the installed authentication version and actual configured provider.
+
+Prepare a setup guide explaining:
+
+1. Which application URL to register.
+2. Which authorized origins to configure.
+3. Which redirect URI to configure.
+4. Where to obtain GOOGLE_CLIENT_ID.
+5. Where to obtain GOOGLE_CLIENT_SECRET.
+6. Where to store credentials in the hosting environment.
+7. How to test staging Google login.
+8. How to verify the production callback after approved deployment.
+
+Use separate approved credentials for staging and production.
+
+Never create insecure fallback authentication.
+
+Never expose elevated role selection through public registration.
+
+------------------------------------------------------------
+TASK 11 — PREPARE STRIPE DEPLOYMENT
+------------------------------------------------------------
+
+Follow DVG §10, PRD FR-5 and ASD API-040.
+
+Existing webhook endpoint:
+
+POST /api/webhooks/stripe
+
+Review the complete payment configuration.
+
+A. STRIPE ENVIRONMENT
+
+Verify:
+
+- Test credentials for development and staging.
+- Approved live credentials only for authorized production use.
+- Correct Stripe account.
+- Correct API version.
+- Correct webhook signing secret.
+- Existing approved payment currency INR.
+- Existing provider idempotency behavior.
+
+B. WEBHOOK DEPLOYMENT
+
+Prepare instructions for registering:
+
+https://<approved-web-domain>/api/webhooks/stripe
+
+Select only event types required by the existing approved Stripe implementation.
+
+Do not invent additional provider events.
+
+Ensure:
+
+- Original request body is preserved.
+- Stripe signature validation occurs.
+- Correct account and environment are checked.
+- Amount and currency are verified.
+- Existing payment references are verified.
+- Webhook event is durably persisted before success acknowledgment.
+- Duplicate provider events are handled safely.
+- Failed processing is recoverable.
+
+C. LOCAL TEST FORWARDING
+
+Document the existing local test procedure where Stripe CLI is available:
+
+stripe login
+
+stripe listen --forward-to localhost:3000/api/webhooks/stripe
+
+Use the listener's local signing secret only in the local environment.
+
+Never reuse that secret as the staging or production endpoint secret.
+
+D. SANDBOX TEST
+
+Verify using actual test-mode Checkout Sessions correlated with synthetic orders:
+
+- Successful payment.
+- Cancelled checkout.
+- Expired session.
+- Duplicate provider event.
+- Payment retry.
+- Refund.
+- Late successful payment.
+- Excess payment.
+- Lost provider response.
+- Payment reconciliation.
+
+Never treat browser redirect success as payment confirmation.
+
+E. LIVE PAYMENT CONTROL
+
+Live Stripe payments must remain disabled unless:
+
+- Merchant eligibility is confirmed.
+- Approved payment account is available.
+- Tax decision is approved.
+- Refund policy is approved.
+- Production payment configuration is approved.
+- Required release authorization exists.
+
+An admin store setting alone must never enable unauthorized live financial capability.
+
+If approval is unavailable, document sandbox-only deployment or separately approved COD-only operation.
+
+------------------------------------------------------------
+TASK 12 — PREPARE CLOUDINARY DEPLOYMENT
+------------------------------------------------------------
+
+Review existing Cloudinary integration.
+
+Verify:
+
+- Server-side credentials.
+- Correct environment namespace or separate account.
+- Existing approved signed upload process.
+- Applicable media type validation.
+- Approved size limits.
+- Product image upload.
+- Avatar upload where implemented.
+- Secure image delivery.
+- Approved asset references.
+- Safe cleanup of abandoned media.
+- Historical order image preservation.
+
+Ensure no Cloudinary secret is sent to the browser.
+
+Prepare exact setup instructions covering:
+
+- Account configuration.
+- Location of cloud name.
+- Location of API credentials.
+- Hosting environment variables.
+- Approved upload configuration.
+- Staging upload verification.
+- Production namespace separation.
+- Existing cleanup worker behavior.
+
+Do not upload private or real customer files during testing.
+
+------------------------------------------------------------
+TASK 13 — PREPARE EMAIL AND ACCOUNT VERIFICATION
+------------------------------------------------------------
+
+Identify the actual approved email and account verification provider currently implemented in the repository.
+
+Do not replace it with another provider.
+
+Verify:
+
+- Existing registration verification.
+- Password reset.
+- Existing staff invitation flow.
+- Existing account activation.
+- Approved resend rules.
+- Verification expiration.
+- Single-use token behavior.
+- Worker retry.
+- Encrypted sensitive job payloads.
+- Safe post-processing cleanup.
+- Provider error redaction.
+
+Prepare provider setup instructions covering:
+
+- Required provider account.
+- Required credentials.
+- Verified sender or domain.
+- Required DNS records where applicable.
+- Environment variable configuration.
+- Approved sandbox recipient testing.
+- Provider usage limits.
+- Delivery failure handling.
+
+Use only approved test recipients during sandbox testing.
+
+Do not add unapproved transactional email, SMS or native push functionality.
+
+------------------------------------------------------------
+TASK 14 — PREPARE LEAFLET AND LOCATION SERVICES
+------------------------------------------------------------
+
+Verify existing Leaflet integration.
+
+Ensure:
+
+- Map component loads inside Client Components.
+- next/dynamic uses ssr: false where required.
+- No window is not defined build error.
+- No document is not defined build error.
+- Approved tile provider is configured.
+- Required attribution is displayed.
+- Tile provider terms are respected.
+- Production map access uses approved HTTPS endpoints.
+- Browser geolocation is available under HTTPS.
+- Permission-denied state works.
+- Stale courier location is displayed.
+- Map failure does not produce a blank application.
+- Existing manual pin selection works where approved.
+
+Verify the existing map configuration variable:
+
+NEXT_PUBLIC_MAP_TILE_URL
+
+Use the project's approved provider configuration.
+
+Do not assume a public tile service permits unrestricted commercial production traffic.
+
+Do not claim continuous background GPS functionality.
+
+Preserve the approved foreground tracking behavior.
+
+------------------------------------------------------------
+TASK 15 — PREPARE CI/CD AND PROTECTED RELEASE WORKFLOW
+------------------------------------------------------------
+
+Follow DVG §§11–12 and TQS §39.
+
+Review the existing CI pipeline.
+
+Complete missing approved release checks using existing repository conventions.
+
+A. CONTINUOUS INTEGRATION
+
+Required checks:
+
+- Clean dependency installation
+- TypeScript validation
+- ESLint
+- Unit tests
+- OpenAPI contract validation
+- Socket.io contract validation
+- Database migration validation
+- Integration tests
+- Production builds
+- Applicable browser tests
+- Security and dependency checks
+
+Use existing approved project commands.
+
+B. STAGING DELIVERY
+
+Prepare protected staging delivery for:
+
+- Web application
+- Realtime application
+- Background workers
+- Compatible database migrations
+
+Ensure both runtimes use the same approved source revision.
+
+Verify environment-specific credentials and runtime variables.
+
+C. PRODUCTION DELIVERY
+
+Production promotion must require the approved release process.
+
+Required protections:
+
+- Reviewed release candidate
+- Required QA evidence
+- Approved production configuration
+- Approved migration plan
+- Verified backup reference
+- Manual approval or protected environment approval
+- Release lock
+- Compatible source versions
+- Rollback availability
+
+Do not configure unrestricted automatic production deployment from ordinary branch pushes.
+
+D. RELEASE MANIFEST
+
+Create or complete an operational release manifest containing:
+
+- Release version or candidate reference
+- Approved source SHA
+- Actual artifact identifiers where available
+- Web runtime version
+- Realtime runtime version
+- Node.js version
+- Dependency lockfile reference
+- Stripe SDK/API version
+- Database schema migration identifiers
+- Contract revision
+- Configuration revision
+- Deployment environment
+- Build timestamp
+- Previous compatible release reference
+
+Do not include credentials or secret values.
+
+------------------------------------------------------------
+TASK 16 — PREPARE PRODUCTION DATABASE BOOTSTRAP
+------------------------------------------------------------
+
+Follow DVG §13.
+
+Use existing approved migration and bootstrap mechanisms.
+
+A. INITIAL STORE
+
+Ensure the initial storesettings singleton follows the existing schema.
+
+Ordering must remain disabled until required store configuration and launch approvals exist.
+
+Required configuration includes:
+
+- Store name
+- Contact details
+- Store coordinates
+- Currency
+- Store time zone
+- Business hours
+- Delivery radius
+- Minimum order subtotal
+- Delivery fee
+- Free delivery threshold
+- Courier payout
+- Approved payment methods
+- Approved tax policy
+- Approved reservation configuration
+- Approved dispatch configuration
+
+Do not silently use demonstration business data in production.
+
+B. INITIAL ADMIN
+
+Prepare or complete the approved one-time administrator bootstrap procedure.
+
+Requirements:
+
+- Exactly one initial authorized admin where none exists.
+- Audited one-time execution.
+- Verified identity.
+- No hardcoded password.
+- No default password.
+- No public elevated signup.
+- Approved initial access rotation.
+- Existing last-admin protection.
+- Safe repeat execution without duplicate administrators.
+
+Use the existing approved bootstrap script architecture.
+
+Do not create a public admin creation endpoint.
+
+Do not create a real production administrator without authorization.
+
+C. OPENING INVENTORY
+
+Prepare instructions for:
+
+- Creating actual categories.
+- Creating actual products.
+- Uploading approved product images.
+- Setting SKU values.
+- Recording opening inventory through the existing inventory ledger.
+- Verifying inventory movement records.
+- Verifying available stock.
+
+Do not infer stock quantities from availability flags.
+
+Never execute development seed scripts against production.
+
+------------------------------------------------------------
+TASK 17 — COMPLETE MONITORING AND ALERTING
+------------------------------------------------------------
+
+Follow DVG §14 and Stage 16 monitoring implementation.
+
+Verify existing instrumentation for:
+
+A. APPLICATION
+
+- API availability
+- API response time
+- API error rates
+- Checkout failure
+- Authentication failures
+- Payment failure
+
+B. REALTIME
+
+- Connected sockets
+- Disconnections
+- Reconnect behavior
+- Realtime delivery latency
+- Failed broadcasts
+
+C. WORKERS
+
+- Worker heartbeat
+- Pending work
+- Retry work
+- Dead-letter operations
+- Queue lag
+- Abandoned leases
+- Worker processing failures
+
+D. DATABASE
+
+- Database availability
+- Connection pool utilization
+- Query performance
+- Transaction failures
+- Connection failures
+
+E. BUSINESS INTEGRITY
+
+- Inventory conflicts
+- Reservation expiry
+- Assignment claim conflicts
+- Unresolved custody
+- Payment reconciliation
+- Refund failures
+- Webhook delay
+- Unmatched provider events
+
+F. REFERENCE ALERT THRESHOLDS
+
+The DVG proposes:
+
+- Three consecutive one-minute readiness failures.
+- Inventory or financial integrity violation.
+- Dead-letter operation affecting money or stock.
+- Worker heartbeat missing for two minutes.
+- Sustained p95 latency breach for ten minutes.
+- Database pool utilization above 80%.
+- Queue lag above 60 seconds.
+
+Use the approved D-05 values.
+
+Do not silently adopt unapproved thresholds as production policy.
+
+Verify approved alert delivery through test destinations.
+
+Never expose credentials, OTPs, payment secrets, precise GPS locations, addresses or private chat contents in monitoring.
+
+------------------------------------------------------------
+TASK 18 — COMPLETE SECURITY AND SECRET MANAGEMENT
+------------------------------------------------------------
+
+Follow DVG §16.
+
+Verify:
+
+- All production secrets are stored in approved hosting secret management.
+- Secret files are excluded from Git.
+- Client bundles contain no server credentials.
+- HTTPS enforcement is configured.
+- Approved origins are explicit.
+- Authentication cookies follow production requirements.
+- Server-side role guards remain active.
+- Database access follows least privilege.
+- Payment webhook secrets are environment-specific.
+- Socket token keys are appropriately scoped.
+- OTP encryption and verification keys remain separate.
+- Structured logs redact sensitive values.
+- Backup access is restricted.
+
+Prepare a key rotation guide for:
+
+- Authentication secrets
+- OAuth credentials
+- Database credentials
+- Stripe credentials
+- Webhook signing secrets
+- Cloudinary credentials
+- Account verification provider credentials
+- Socket signing keys
+- OTP encryption and verification keys
+
+Document rotation impact on:
+
+- Existing sessions
+- Active OTPs
+- Pending background work
+- Existing financial operations
+- Active delivery trips
+
+Never delete keys still required to process existing approved encrypted records.
+
+Do not rotate actual production secrets without authorization.
+
+------------------------------------------------------------
+TASK 19 — VERIFY PRODUCTION HEALTH ENDPOINTS
+------------------------------------------------------------
+
+Review existing endpoints.
+
+API-081
+
+GET /api/health/live
+
+Expected successful response:
+
+{
+  "status": "ok"
+}
+
+Purpose:
+
+Application process liveness.
+
+API-082
+
+GET /api/health/ready
+
+Expected healthy response:
+
+{
+  "status": "ready"
+}
+
+Expected unavailable response:
+
+{
+  "status": "unavailable"
+}
+
+Database or mandatory runtime unavailability must return the approved HTTP 503 response.
+
+Verify:
+
+- No database connection strings in responses.
+- No stack traces in responses.
+- No provider credentials in responses.
+- No internal infrastructure details in responses.
+- Bounded health check operations.
+- Correct readiness during shutdown.
+- Correct recovery after temporary database failure.
+
+Verify equivalent persistent service health checks where already approved and implemented.
+
+API-083
+
+POST /internal/broadcast
+
+Preserve its existing optional architecture decision.
+
+If unused, keep it disabled.
+
+Do not expose an internal broadcast mechanism publicly.
+
+------------------------------------------------------------
+TASK 20 — PREPARE BACKUP AND DISASTER RECOVERY
+------------------------------------------------------------
+
+Follow DVG §19.
+
+Prepare the approved MongoDB Atlas backup configuration guide.
+
+Include:
+
+- Applicable backup-capable deployment tier.
+- Automated encrypted snapshots.
+- Approved retention.
+- Point-in-time recovery where supported and approved.
+- Backup access permissions.
+- Backup monitoring.
+- Restore permissions.
+- Restore verification schedule.
+
+Reference proposed recovery objectives:
+
+RPO ≤ 24 hours
+
+RTO ≤ 4 hours
+
+Use the approved D-05 targets.
+
+Review Stage 17 actual restore evidence.
+
+If a restore drill is required and an approved isolated environment is available, perform it only against a separate isolated database.
+
+Required recovery procedure:
+
+1. Contain the affected operation.
+2. Pause unsafe writes and provider effects.
+3. Preserve audit evidence.
+4. Identify the verified backup.
+5. Restore into a separate restricted environment.
+6. Verify collection counts.
+7. Verify required indexes.
+8. Verify references and relationships.
+9. Reconcile inventory.
+10. Reconcile reservations.
+11. Reconcile payment attempts.
+12. Reconcile refunds.
+13. Reconcile active assignments.
+14. Verify OTP state.
+15. Verify worker leases.
+16. Reconcile provider events since the restore point.
+17. Verify existing sessions and approved revocations.
+18. Verify health checks.
+19. Resume approved workers in a controlled manner.
+20. Reopen ordering only after required authorization.
+
+Never overwrite an active production database blindly.
+
+Document actual restore evidence separately from proposed recovery instructions.
+
+------------------------------------------------------------
+TASK 21 — PREPARE ROLLBACK PROCEDURE
+------------------------------------------------------------
+
+Follow DVG §18.
+
+Prepare the approved rollback runbook.
+
+A. RELEASE FAILURE
+
+- Stop further promotion.
+- Record affected release SHA.
+- Preserve logs and evidence.
+- Identify previous compatible application build.
+- Verify database schema compatibility.
+- Restore the previous compatible web release where authorized.
+- Restore the previous compatible persistent runtime where authorized.
+
+B. SOCKET.IO FAILURE
+
+- Preserve REST recovery.
+- Display disconnected or stale status.
+- Restart the compatible persistent service.
+- Verify authorized room rejoining.
+- Verify active delivery recovery.
+
+Never cancel an active delivery solely because the socket service disconnected.
+
+C. PAYMENT FAILURE
+
+- Pause affected online checkout when required.
+- Preserve safe signed webhook receipt where possible.
+- Reconcile real provider state.
+- Preserve audit evidence.
+- Prevent duplicate charges or refunds.
+
+D. INVENTORY OR ASSIGNMENT INTEGRITY FAILURE
+
+- Pause affected mutations.
+- Preserve transaction evidence.
+- Inspect approved history.
+- Use authorized domain recovery procedures.
+
+E. DATABASE FAILURE
+
+- Stop unsafe writes.
+- Prevent duplicate worker side effects.
+- Preserve provider event references.
+- Follow the disaster recovery procedure.
+
+Never automatically downgrade database schemas.
+
+Never restore revoked credentials.
+
+Verify health, financial consistency, inventory, active delivery state and worker processing before recommending reopening.
+
+------------------------------------------------------------
+TASK 22 — PREPARE STAGING DEPLOYMENT AND SMOKE TEST
+------------------------------------------------------------
+
+Use an existing authorized staging environment if available.
+
+If no external hosting access exists, complete the local staging-compatible configuration and provide the exact remaining setup instructions.
+
+Staging deployment requirements:
+
+1. Approved source revision.
+2. Separate staging credentials.
+3. Separate staging database.
+4. Approved staging domains.
+5. Staging OAuth callback.
+6. Stripe test mode.
+7. Approved sandbox media environment.
+8. Approved verification recipients.
+9. Persistent realtime service.
+10. Working worker processors.
+11. Database migrations and indexes.
+12. Correct health responses.
+
+Run applicable Stage 17 verification against staging:
+
+- All mandatory API contracts.
+- All approved Socket.io events.
+- All applicable UI identifiers.
+- AC-01 through AC-12.
+- Provider sandbox verification.
+- Authentication and authorization.
+- Financial and inventory reconciliation.
+- Worker restart recovery.
+- Backup and rollback rehearsal.
+
+Capture actual staging evidence.
+
+Do not treat a local development preview as a verified staging deployment.
+
+------------------------------------------------------------
+TASK 23 — PREPARE PRODUCTION PROMOTION SEQUENCE
+------------------------------------------------------------
+
+Follow DVG §12.
+
+Prepare the controlled release procedure in this order.
+
+STEP 1 — CANDIDATE
+
+- Verify reviewed commit SHA.
+- Verify locked dependencies.
+- Verify release artifacts.
+- Verify contract versions.
+- Verify migration identifiers.
+
+STEP 2 — STAGING
+
+- Deploy compatible staging runtimes.
+- Apply approved staging migrations.
+- Verify staging smoke tests.
+- Verify release candidate evidence.
+
+STEP 3 — APPROVAL
+
+Confirm authorization from:
+
+- Product owner
+- Engineering
+- QA/operations
+
+Confirm approved:
+
+- Production hosting
+- Database
+- Merchant configuration
+- Backup plan
+- Privacy requirements
+- Monitoring
+- Rollback procedure
+
+STEP 4 — PRODUCTION PREFLIGHT
+
+- Acquire release lock.
+- Confirm target environment.
+- Verify current backup.
+- Verify migration compatibility.
+- Review migration plan.
+- Verify previous release recovery availability.
+
+STEP 5 — DATABASE EXPANSION
+
+Apply only approved backward-compatible changes after explicit production authorization.
+
+Verify:
+
+- Migration results.
+- Required indexes.
+- Data compatibility.
+- No unexpected duplicates.
+- Migration checkpoints.
+
+STEP 6 — APPLICATION PROMOTION
+
+Default approved sequence:
+
+1. Compatible persistent realtime and worker runtime.
+2. Compatible web application.
+
+Use a different order only where existing compatibility tests and approved decisions require it.
+
+Both services must use the same approved source revision.
+
+STEP 7 — HEALTH AND SMOKE
+
+Verify health and approved production smoke checks.
+
+STEP 8 — CONTROLLED ENABLEMENT
+
+Enable ordering only after applicable G5 authorization and operational readiness.
+
+Enable live Stripe capability only after applicable financial approvals.
+
+STEP 9 — STABILIZATION
+
+Monitor the deployed application and reconcile business operations.
+
+Do not execute external production promotion solely because this prompt is running.
+
+Prepare all required configuration, scripts and instructions.
+
+------------------------------------------------------------
+TASK 24 — PREPARE CONTROLLED PRODUCTION SMOKE TEST
+------------------------------------------------------------
+
+Follow DVG §20.
+
+Use designated controlled accounts and approved procedures.
+
+Production smoke must avoid unnecessary data mutation.
+
+A. INFRASTRUCTURE
+
+Verify:
+
+- Correct release SHA.
+- Web application accessible.
+- Persistent service accessible.
+- HTTPS working.
+- Domain redirects correct.
+- Liveness successful.
+- Readiness successful.
+- Worker heartbeat available.
+- Monitoring active.
+- Approved alert delivery verified.
+
+B. AUTHENTICATION
+
+Verify:
+
+- Customer login.
+- Admin login.
+- Delivery partner login.
+- Approved Google authentication.
+- Account verification.
+- Session logout.
+- Protected route authorization.
+
+C. CATALOG
+
+Verify:
+
+- Category loading.
+- Product loading.
+- Product images.
+- Search.
+- Filtering.
+- Current prices.
+- Available inventory.
+
+D. CUSTOMER CHECKOUT
+
+Verify:
+
+- Cart functionality.
+- Location selection.
+- Serviceability.
+- Authoritative quote.
+- Delivery charge.
+- Approved COD workflow where authorized.
+
+Do not initiate a live financial charge without explicit authorization.
+
+E. ADMIN WORKFLOW
+
+Verify:
+
+- Admin dashboard.
+- Catalog management.
+- Order management.
+- Approved fulfillment transitions.
+- Dispatch availability.
+- Financial report access.
+- Audit access.
+- Recovery access.
+
+F. DELIVERY WORKFLOW
+
+Verify:
+
+- Availability.
+- Eligible delivery offers.
+- Assignment claiming.
+- Pickup.
+- Authorized foreground tracking.
+- Customer and delivery partner chat.
+- Customer-only OTP access.
+- Controlled approved handover.
+- Delivery completion.
+- Accurate earnings.
+
+G. NOTIFICATIONS
+
+Verify:
+
+- Persistent notification delivery.
+- Authorized private Socket.io events.
+- Unread count.
+- Read state.
+- Reconnect recovery.
+
+H. FINANCIAL AND INVENTORY CONSISTENCY
+
+Verify:
+
+- No duplicate payment.
+- No duplicate refund.
+- No duplicate payout.
+- Correct inventory movement.
+- Correct reservation state.
+- Correct courier assignment state.
+- Correct dashboard reporting.
+
+I. OPERATIONAL RECOVERY
+
+Verify:
+
+- No unexpected dead-letter jobs.
+- No stuck unobservable operations.
+- Correct webhook processing status.
+- Correct outbox processing.
+- Existing recovery controls remain available.
+
+Do not execute concurrency stress tests, destructive restore tests or intentional production outages.
+
+------------------------------------------------------------
+TASK 25 — PREPARE LAUNCH STABILIZATION PLAN
+------------------------------------------------------------
+
+Follow DVG §§17 and 20.
+
+Prepare a post-launch monitoring checklist.
+
+Review after deployment:
+
+- Application errors
+- Authentication failures
+- Checkout failures
+- API latency
+- Catalog response time
+- Realtime event latency
+- Socket disconnections
+- Worker heartbeat
+- Queue lag
+- Dead-letter operations
+- Webhook processing lag
+- Payment discrepancies
+- Refund failures
+- Stale reservations
+- Dispatch failures
+- Active delivery custody
+- Database connections
+- Database storage
+- Provider usage
+- Infrastructure costs
+
+The DVG proposes daily review during the first week.
+
+Record the approved stabilization duration and review cadence.
+
+Do not claim the stabilization period has elapsed when it has only been scheduled or documented.
+
+Maintain a release incident register containing:
+
+- Incident ID
+- Detection time
+- Affected release
+- Affected functionality
+- Severity
+- Responsible operator
+- Immediate containment
+- Recovery action
+- Resolution evidence
+- Follow-up action
+
+Freeze nonessential feature development while critical release defects remain unresolved.
+
+Do not introduce additional project scope during stabilization.
+
+------------------------------------------------------------
+TASK 26 — CREATE COMPLETE DEPLOYMENT DOCUMENTATION
+------------------------------------------------------------
+
+Use the existing approved documentation directory and registered naming conventions.
+
+Reuse existing documentation files where possible.
+
+If the specifications do not prescribe exact filenames, place the following logical documents under the existing docs directory and register the selected paths in PROJECT_MEMORY.md.
+
+DOCUMENT 1 — DEPLOYMENT GUIDE
+
+Write a beginner-friendly, step-by-step guide covering:
+
+1. Required software.
+2. Required cloud accounts.
+3. Repository preparation.
+4. Environment configuration.
+5. MongoDB Atlas setup.
+6. Database connection string retrieval.
+7. Database migrations.
+8. Vercel setup.
+9. Render setup.
+10. Google OAuth setup.
+11. Stripe test configuration.
+12. Stripe webhook registration.
+13. Cloudinary setup.
+14. Account verification provider setup.
+15. Leaflet map configuration.
+16. Connecting web and realtime services.
+17. Admin bootstrap.
+18. Staging verification.
+19. Production approval.
+20. Controlled deployment.
+21. Health verification.
+22. Post-launch monitoring.
+
+For every external dashboard step explain:
+
+- Which service to open.
+- Which setting to configure.
+- Which existing project value is required.
+- Where that value must be stored.
+- How to verify it.
+- Common configuration errors.
+
+Where provider UI details cannot be confirmed, describe the required configuration accurately without inventing dashboard labels.
+
+DOCUMENT 2 — ENVIRONMENT VARIABLE REFERENCE
+
+Include a complete table containing all actual environment variable names.
+
+Group them by:
+
+- Web application
+- Realtime service
+- Background workers
+- Database
+- Authentication
+- Payments
+- Media
+- Maps
+- Account verification
+- OTP security
+- Monitoring
+
+Never include real values.
+
+DOCUMENT 3 — PRODUCTION LAUNCH CHECKLIST
+
+Include:
+
+- Infrastructure
+- Configuration
+- Authentication
+- Database
+- Payment
+- Media
+- Realtime
+- Workers
+- Monitoring
+- Backup
+- Rollback
+- Smoke tests
+- Required approvals
+
+DOCUMENT 4 — ROLLBACK AND DISASTER RECOVERY
+
+Complete the existing Stage 16 operational runbook with approved deployment-specific recovery procedures.
+
+DOCUMENT 5 — OPERATIONAL HANDOFF
+
+Include:
+
+- Application architecture
+- Hosting responsibilities
+- Actual deployment configuration
+- Database migration procedure
+- Normal maintenance
+- Worker recovery
+- Payment reconciliation
+- Monitoring
+- Incident handling
+- Support escalation
+- Known limitations
+
+DOCUMENT 6 — RELEASE REPORT
+
+Include:
+
+- Release candidate reference
+- Source SHA
+- Artifact identifiers
+- Migration identifiers
+- Approved configuration status
+- Actual staging deployment status
+- Actual production deployment status
+- Smoke test results
+- Remaining blockers
+- Monitoring evidence
+- Backup evidence
+- Approval records
+- Stabilization status
+
+Keep all documentation synchronized with the actual existing code.
+
+------------------------------------------------------------
+TASK 27 — PROVIDE MANUAL CLOUD SETUP INSTRUCTIONS
+------------------------------------------------------------
+
+Google AI Studio may not have authenticated access to my external hosting and provider dashboards.
+
+Do not stop all work because of this limitation.
+
+Complete all repository-side work first.
+
+Then provide an exact manual setup checklist for every action that requires my cloud account.
+
+Organize remaining manual steps by platform.
+
+A. GIT REPOSITORY
+
+- Required repository configuration.
+- Files that must be committed.
+- Files that must remain excluded.
+- Branch configuration.
+- Protected release workflow.
+
+B. MONGODB ATLAS
+
+- Cluster requirements.
+- Application database user.
+- Network configuration.
+- Connection string.
+- Database migration.
+- Backup configuration.
+
+C. VERCEL
+
+- Repository import.
+- Root directory.
+- Framework.
+- Install command.
+- Build command.
+- Runtime.
+- Environment variables.
+- Domain.
+- Deployment verification.
+
+D. RENDER
+
+- Persistent web service creation.
+- Repository connection.
+- Root directory.
+- Build command.
+- Start command.
+- Runtime.
+- Environment variables.
+- Approved always-on compute requirement.
+- Health verification.
+
+E. GOOGLE OAUTH
+
+- Required origins.
+- Redirect callback.
+- Client ID.
+- Client secret.
+- Login verification.
+
+F. STRIPE
+
+- Test credentials.
+- Webhook registration.
+- Event selection.
+- Signing secret.
+- Test checkout.
+- Refund verification.
+- Live-mode approval requirements.
+
+G. CLOUDINARY
+
+- Cloud name.
+- Credentials.
+- Signed upload verification.
+- Asset namespace.
+
+H. EMAIL OR VERIFICATION PROVIDER
+
+- Actual provider selected by this project.
+- Account configuration.
+- Required keys.
+- Sender verification.
+- Test delivery.
+
+I. MAP PROVIDER
+
+- Approved tile provider.
+- Public configuration.
+- Usage limits.
+- Attribution.
+
+J. FINAL CONNECTION
+
+Explain the correct order for connecting:
+
+MongoDB Atlas
+→ Persistent realtime service
+→ Web application
+→ OAuth and webhook callbacks
+→ Approved payment and verification providers
+→ Final staging smoke test
+
+Clearly distinguish application URLs from database connection strings and provider callback URLs.
+
+Never request that I paste actual private credentials into a public document or commit them into source code.
+
+============================================================
+4. Verification Checklist (Before Moving On):
+============================================================
+
+Execute the following applicable verification from the monorepo root.
+
+A. CLEAN PROJECT INSTALLATION
+
+npm ci
+
+Expected:
+
+- Successful clean installation.
+- Correct dependency lockfile.
+- All workspace packages available.
+
+B. STATIC CHECKS
+
+npm run typecheck
+
+npm run lint
+
+Expected:
+
+- Zero TypeScript errors.
+- Zero unresolved imports.
+- No newly introduced lint errors.
+
+C. APPLICATION TESTS
+
+npm run test:unit
+
+npm run test:integration
+
+npm run test:e2e
+
+npm run security:scan
+
+Run each according to the existing configured test environment and required services.
+
+Expected:
+
+- Required tests pass.
+- No unresolved high or critical security defects.
+- No failed mandatory business workflows.
+
+D. PRODUCTION BUILD
+
+npm run build
+
+npm run build --workspace=apps/web
+
+npm run build --workspace=apps/realtime
+
+Expected:
+
+- Next.js production build succeeds.
+- Realtime production build succeeds.
+- Shared workspace dependencies resolve.
+- No missing runtime dependencies.
+- No browser-only server-rendering errors.
+- No secret exposure.
+
+E. DATABASE VERIFICATION
+
+Use an isolated development or staging database.
+
+npm run db:migrate -- --plan
+
+npm run db:migrate -- --apply
+
+npm run db:verify
+
+Repeat:
+
+npm run db:migrate -- --apply
+
+Expected:
+
+- All 23 required collection definitions accounted for.
+- Required indexes exist.
+- No duplicate migration effects.
+- Transactions supported.
+- No destructive startup migration.
+
+F. LOCAL DEVELOPMENT VERIFICATION
+
+Terminal 1:
+
+npm run dev:web
+
+Terminal 2:
+
+npm run dev:realtime
+
+Verify the application using configured local ports.
+
+G. COMPILED PERSISTENT RUNTIME TEST
+
+After stopping the development realtime process:
+
+npm run build --workspace=apps/realtime
+
+npm run start --workspace=apps/realtime
+
+Expected:
+
+- Correct server startup.
+- Correct configured port.
+- Database connection successful.
+- Socket.io authentication available.
+- Workers start exactly as configured.
+- Health checks work where implemented.
+- Graceful shutdown works.
+
+Use the existing web production start script if configured and applicable.
+
+H. HEALTH CHECK VERIFICATION
+
+Use the actual configured application URL.
+
+Local PowerShell example:
+
+$AppUrl = "http://localhost:3000"
+
+Invoke-RestMethod -Uri "$AppUrl/api/health/live" -Method Get
+
+Invoke-RestMethod -Uri "$AppUrl/api/health/ready" -Method Get
+
+Use the actual configured port if different.
+
+Expected liveness data:
+
+{
+  "status": "ok"
+}
+
+Expected readiness data:
+
+{
+  "status": "ready"
+}
+
+After an authorized staging deployment, repeat with the real staging application URL.
+
+Do not invent a URL.
+
+I. ENVIRONMENT VALIDATION TESTS
+
+Using isolated test configuration verify:
+
+- Missing MONGODB_URI causes safe failure.
+- Invalid authentication configuration causes safe failure.
+- Invalid socket origin configuration is rejected.
+- Missing required OTP configuration is detected.
+- Missing required provider variables are detected.
+- Invalid worker settings are rejected.
+- Production/test credential mismatch is rejected.
+- Secret values are never printed.
+
+J. STAGING SMOKE TEST
+
+Verify:
+
+[ ] Web application loads.
+[ ] Database connection works.
+[ ] Customer authentication works.
+[ ] Admin authentication works.
+[ ] Delivery authentication works.
+[ ] Google login works where configured.
+[ ] Product images load.
+[ ] Catalog search works.
+[ ] Cart persistence works.
+[ ] Delivery serviceability works.
+[ ] COD checkout works.
+[ ] Stripe test checkout works.
+[ ] Stripe webhook processing works.
+[ ] Refund processing works.
+[ ] Admin fulfillment works.
+[ ] Delivery partner receives offers.
+[ ] Delivery assignment works.
+[ ] Foreground tracking works.
+[ ] Assignment chat works.
+[ ] OTP verification works.
+[ ] Delivery completion works.
+[ ] Notifications work.
+[ ] Courier earnings work.
+[ ] Admin analytics work.
+[ ] Audit history works.
+[ ] Recovery controls work.
+[ ] Worker processing works.
+[ ] Socket reconnection works.
+[ ] No duplicate financial effects occur.
+
+K. FINAL G5 RELEASE CHECKLIST
+
+REPOSITORY
+
+[ ] Approved source revision identified.
+[ ] Clean installation passes.
+[ ] TypeScript passes.
+[ ] Lint passes.
+[ ] Required tests pass.
+[ ] Production builds pass.
+[ ] No committed secrets.
+[ ] Existing contracts remain compatible.
+
+DATABASE
+
+[ ] Approved MongoDB Atlas environment exists.
+[ ] Transaction support verified.
+[ ] Required collections verified.
+[ ] Required indexes verified.
+[ ] Production migration plan approved.
+[ ] Backup configuration approved.
+[ ] Restore evidence accepted.
+
+HOSTING
+
+[ ] Vercel web application configured.
+[ ] Persistent realtime service configured.
+[ ] Worker runtime configured.
+[ ] Approved Node runtime configured.
+[ ] Correct environment isolation verified.
+[ ] HTTPS verified.
+[ ] Trusted origins verified.
+[ ] Authentication callbacks verified.
+
+PROVIDERS
+
+[ ] Google OAuth configured where applicable.
+[ ] Stripe test mode verified.
+[ ] Webhook endpoint verified.
+[ ] Cloudinary verified.
+[ ] Account verification provider verified.
+[ ] Map provider and attribution approved.
+[ ] Live payment eligibility approved or capability disabled.
+
+SECURITY
+
+[ ] Server-side secrets protected.
+[ ] Production credentials isolated.
+[ ] Authentication protections verified.
+[ ] Role authorization verified.
+[ ] Sensitive logging prevented.
+[ ] OTP keys protected.
+[ ] No unresolved critical or high security/integrity issue.
+
+OPERATIONS
+
+[ ] Worker heartbeat verified.
+[ ] Monitoring verified.
+[ ] Alert delivery verified.
+[ ] Rollback rehearsal accepted.
+[ ] Financial reconciliation verified.
+[ ] Incident response documented.
+[ ] Support escalation documented.
+[ ] Production smoke approved and executed where authorized.
+[ ] Operational handoff completed.
+
+APPROVALS
+
+[ ] Stage 17 G4 approval exists.
+[ ] Product owner approval exists.
+[ ] Engineering approval exists.
+[ ] QA/operations approval exists.
+[ ] Applicable merchant and tax approvals exist.
+[ ] Applicable privacy decisions exist.
+[ ] Approved release scope recorded.
+[ ] G5 approval accurately recorded.
+
+L. FINAL RELEASE STATUS RULES
+
+Use one accurate current status:
+
+1. DEPLOYMENT PREPARATION COMPLETE
+
+Repository preparation is complete, but external infrastructure is not yet verified.
+
+2. READY FOR STAGING
+
+Local checks pass and staging deployment prerequisites are available.
+
+3. STAGING VERIFIED — PRODUCTION APPROVAL PENDING
+
+Actual staging deployment and verification succeeded, but production approval is missing.
+
+4. BLOCKED — RELEASE REQUIREMENTS PENDING
+
+A mandatory test, configuration, approval or operational prerequisite is missing.
+
+5. SANDBOX-ONLY DEPLOYMENT VERIFIED
+
+An explicitly approved sandbox-only deployment exists and has been verified.
+
+6. PRODUCTION DEPLOYED — STABILIZATION IN PROGRESS
+
+Authorized production deployment occurred, deployment smoke checks passed and the approved stabilization period is ongoing.
+
+7. PRODUCTION RELEASE COMPLETE — G5 APPROVED
+
+Use only when actual production deployment, operational verification, applicable approvals and agreed stabilization evidence exist.
+
+Never mark production deployment complete based solely on local code generation or build success.
+
+============================================================
+5. `PROJECT_MEMORY.md` Update Instruction:
+============================================================
+
+Update the existing root PROJECT_MEMORY.md.
+
+Preserve all previously implemented stage information.
+
+A. ARCHITECTURE & CONVENTIONS
+
+Record:
+
+- Final verified monorepo architecture.
+- Existing pinned package versions.
+- Approved Node.js runtime.
+- Next.js web application hosting.
+- Persistent Socket.io hosting.
+- Background worker hosting.
+- MongoDB Atlas architecture.
+- Authentication architecture.
+- Payment integration.
+- Cloudinary integration.
+- Map provider configuration.
+- Account verification provider.
+- Environment separation.
+- Deployment and rollback conventions.
+
+B. FILE REGISTRY
+
+Register every created or modified file.
+
+For each file record:
+
+- Exact relative file path
+- Created or modified
+- One-line responsibility
+
+Include:
+
+- Environment validation files
+- .env.example
+- Runtime configuration
+- Deployment configuration
+- Build scripts
+- Startup scripts
+- Worker shutdown handling
+- CI/CD configuration
+- Migration verification scripts
+- Release manifest
+- Deployment documentation
+- Operational runbooks
+- Launch checklists
+- Verification reports
+
+C. DATABASE REGISTRY
+
+Preserve all 23 approved collection definitions.
+
+Record:
+
+- Actual migration identifiers.
+- Required indexes.
+- Migration execution status.
+- Database environment type.
+- Transaction verification.
+- Connection pooling configuration.
+- Backup verification.
+- Restore verification.
+- Data retention configuration.
+- Outstanding database blockers.
+
+Never include database credentials or complete connection strings.
+
+D. API & REALTIME REGISTRY
+
+Preserve all existing:
+
+- 83 ASD contract identifiers.
+- 15 Socket.io events.
+- Approved route methods.
+- Authorization rules.
+- Existing DTOs.
+- Existing room rules.
+
+Update deployment information for:
+
+API-040
+POST /api/webhooks/stripe
+
+API-081
+GET /api/health/live
+
+API-082
+GET /api/health/ready
+
+API-083
+Optional internal bridge status
+
+Record actual verified public service URLs only where available and safe to document.
+
+E. ENVIRONMENT VARIABLE REGISTRY
+
+Register every actual required environment variable name.
+
+Document:
+
+- Purpose
+- Required or optional
+- Web or realtime consumer
+- Server-only or public
+- Build-time or runtime
+- Environment scope
+- Source provider
+
+Never record actual secret values.
+
+F. DEPLOYMENT REGISTRY
+
+Record:
+
+- Git repository reference where available.
+- Actual release SHA.
+- Web hosting configuration.
+- Persistent service configuration.
+- Build commands.
+- Start commands.
+- Migration commands.
+- Staging deployment status.
+- Production deployment status.
+- Approved domains.
+- Provider configuration status.
+- Monitoring configuration status.
+- Backup status.
+- Rollback reference.
+
+G. VERIFICATION REGISTRY
+
+Record actual results for:
+
+- Clean installation
+- TypeScript
+- Lint
+- Unit tests
+- Integration tests
+- Browser tests
+- Security checks
+- Production builds
+- Database migrations
+- Runtime startup
+- Health endpoints
+- Socket.io connection
+- Provider verification
+- Staging smoke
+- Production smoke where authorized
+- Restore rehearsal
+- Rollback rehearsal
+
+Clearly distinguish:
+
+PASS
+FAIL
+BLOCKED
+NOT RUN
+
+H. OPERATIONAL DOCUMENTATION REGISTRY
+
+Record the exact paths of:
+
+- Deployment guide
+- Environment variable reference
+- Production launch checklist
+- Operational recovery runbook
+- Rollback guide
+- Backup and disaster recovery guide
+- Release manifest
+- Release evidence report
+- Operational handoff
+
+I. FINAL PROJECT PROGRESS TRACKER
+
+Preserve the real recorded status of every stage.
+
+Stage 00 — Scope and architecture decisions
+Stage 01 — Monorepo foundation
+Stage 02 — Database and transaction infrastructure
+Stage 03 — Authentication and authorization
+Stage 04 — Store configuration
+Stage 05 — Catalog and inventory
+Stage 06 — Shopping cart
+Stage 07 — Checkout, reservations and COD
+Stage 08 — Stripe payments and refunds
+Stage 09 — Order management and fulfillment
+Stage 10 — Socket.io infrastructure
+Stage 11 — Delivery dispatch and assignment
+Stage 12 — Delivery lifecycle and GPS tracking
+Stage 13 — Assignment-scoped chat
+Stage 14 — OTP verification and delivery completion
+Stage 15 — Notifications, analytics and dashboards
+Stage 16 — Audit, recovery and worker hardening
+Stage 17 — Integrated QA and release candidate
+Stage 18 — Deployment, launch and stabilization
+
+Use the actual current release status for Stage 18.
+
+Do not mark an earlier unverified stage as complete automatically.
+
+Stage 18 is the final planned roadmap stage.
+
+Do not create Stage 19.
+
+============================================================
+FINAL RESPONSE REQUIREMENTS
+============================================================
+
+After completing all available Stage 18 work, provide a detailed but beginner-friendly final project report containing:
+
+1. Overall QuickCart project status.
+2. Complete list of created files.
+3. Complete list of modified files.
+4. Deployment compatibility fixes.
+5. Actual installation and build results.
+6. Actual test results.
+7. Database migration status.
+8. Environment variable table with names only.
+9. Exact Vercel deployment configuration.
+10. Exact Render deployment configuration.
+11. Exact MongoDB Atlas setup instructions.
+12. Google OAuth configuration instructions.
+13. Stripe test and webhook configuration instructions.
+14. Cloudinary configuration instructions.
+15. Actual email verification provider instructions.
+16. Map provider configuration instructions.
+17. Exact local startup commands.
+18. Exact production build commands.
+19. Exact migration commands.
+20. Staging verification results.
+21. Production readiness status.
+22. Monitoring and backup status.
+23. Remaining external account configuration.
+24. Remaining approvals.
+25. Operational documentation paths.
+26. PROJECT_MEMORY.md update confirmation.
+27. Final G5 release status.
+
+Additionally provide a table with these columns:
+
+Service
+Purpose
+Configuration status
+Environment variables required
+Manual action remaining
+Verification method
+
+Include:
+
+- Git repository
+- Vercel
+- Render
+- MongoDB Atlas
+- Google OAuth
+- Stripe
+- Cloudinary
+- Account verification provider
+- Map provider
+- Monitoring
+
+Finally, provide a numbered section titled:
+
+WHAT I NEED TO DO MANUALLY TO MAKE QUICKCART LIVE
+
+Explain all remaining manual actions in the exact order I need to perform them.
+
+Assume I am a beginner in production deployment.
+
+Use simple language.
+
+Clearly explain where I need to go, what I need to configure, which value I need to obtain and how I can verify that each service is connected successfully.
+
+Do not ask me to perform tasks that you can already complete inside the workspace.
+
+Do not fabricate successful deployment results.
+
+Do not expose actual credentials.
+
+Do not begin unrelated development.
+
+Do not introduce additional business features.
+
+This is the final planned implementation stage of QuickCart.
+
+Begin by reading PROJECT_MEMORY.md and the Stage 17 release candidate evidence.
+
+Then complete all available Stage 18 deployment preparation, configuration, verification, documentation and operational handoff work.

@@ -1,0 +1,94 @@
+{
+  "releaseVersion": "1.0.0-rc.stage18",
+  "stage": 18,
+  "stageName": "Deployment, Launch and Stabilization Preparation",
+  "releaseCandidateReference": "QuickCart Release 1.0 (Stage 17 RC verified + Stage 18 deployment hardening)",
+  "sourceCommitSha": "UNAVAILABLE_NO_GIT_REPO_IN_WORKSPACE",
+  "generatedAtUtc": "2026-12-15T12:31:00.000Z",
+  "deploymentTargetTopology": {
+    "web": {
+      "workspace": "apps/web",
+      "framework": "Next.js 16.5.0",
+      "nodeVersion": "24",
+      "recommendedHost": "Vercel",
+      "buildCommand": "npm run build:packages && npm run build --workspace=apps/web",
+      "outputDirectory": "apps/web/.next",
+      "healthEndpoints": [
+        "/api/health/live",
+        "/api/health/ready"
+      ]
+    },
+    "realtimeAndWorkers": {
+      "workspace": "apps/realtime",
+      "entrypoint": "apps/realtime/dist/index.js",
+      "nodeVersion": "24",
+      "recommendedHost": "Render (always-on single instance)",
+      "buildCommand": "npm ci && npm run build:packages && npm run build --workspace=apps/realtime",
+      "startCommand": "npm run start --workspace=apps/realtime",
+      "healthEndpoints": [
+        "/health/live",
+        "/health/ready"
+      ]
+    },
+    "database": {
+      "engine": "MongoDB Atlas Replica Set",
+      "collectionsCount": 23,
+      "manifestIndexCount": 104,
+      "autoIndex": false,
+      "migrationsCommand": "npm run db:migrate -- --apply",
+      "verificationCommand": "npm run db:verify -- --live"
+    }
+  },
+  "contractsAndInvariants": {
+    "openApiSpec": "docs/openapi.quickcart.v1.json",
+    "openApiOperationsCount": 83,
+    "socketRegistry": "docs/socketio-registry.quickcart.v1.json",
+    "activeSocketEventsCount": 15,
+    "api083InternalBroadcastEnabled": false,
+    "dssCollectionsCount": 23,
+    "uiScreenIdsCount": 46,
+    "stripeLiveModeApproved": false,
+    "retentionExtendedTtlApproved": false
+  },
+  "verificationSummary": {
+    "formatCheck": "PASSED",
+    "envValidation": "PASSED",
+    "typecheck": "PASSED",
+    "lint": "PASSED",
+    "openApiVerify": "PASSED",
+    "socketVerify": "PASSED",
+    "traceabilityVerify": "PASSED",
+    "dbMigratePlan": "PASSED_STATIC_BLOCKED_NO_MONGODB_URI",
+    "dbVerifyStatic": "PASSED (23 collections, 23 models, 104 indexes)",
+    "dbVerifyLive": "BLOCKED (no MONGODB_URI)",
+    "recoveryVerify": "PASSED_RUNBOOK_BLOCKED_NO_MONGODUMP_OR_URI",
+    "unitTests": "PASSED (29 files, 150 tests)",
+    "integrationTests": "PARTIAL (1 file / 2 tests passed; 15 files / 41 tests skipped — no MONGODB_URI)",
+    "productionBuild": "PASSED (packages/* + apps/web + apps/realtime)",
+    "compiledRealtimeStartupAndSigterm": "PASSED (live=200, ready=503 without DB, exit=0 on SIGTERM, fail-fast exit=1 without MONGODB_URI in prod)",
+    "securityScan": "PASSED (436 source files, 83 client chunks, 0 findings)",
+    "browserPublicAndRedirectQa": "PASSED (10/10 public renders, 0 overflow, 0 WCAG 2.2 AA violations, 0 console errors, 5/5 protected redirects)"
+  },
+  "releaseGateStatus": {
+    "overallStatus": "DEPLOYMENT_PREPARATION_COMPLETE__BLOCKED_RELEASE_REQUIREMENTS_PENDING",
+    "stagingDeployment": "NOT_DEPLOYED",
+    "productionDeployment": "NOT_DEPLOYED",
+    "stabilizationStatus": "NOT_STARTED",
+    "blockingRequirements": [
+      "External cloud accounts & hosting deployment (GitHub remote, MongoDB Atlas, Vercel, Render)",
+      "Live MongoDB replica-set execution of db:migrate --apply, db:verify --live, and full integration suite",
+      "External provider credentials & verified webhook/delivery tests (Stripe test mode, Cloudinary, Resend, Twilio, optional Google OAuth)",
+      "Owner sign-off on D-01, D-02, D-03, D-04, D-05 and G5 gate",
+      "Executed Atlas backup / restore drill and physical mobile browser QA on Staging"
+    ]
+  },
+  "operationalDocumentation": [
+    "docs/stage-18-deployment-guide.md",
+    "docs/stage-18-env-reference.md",
+    "docs/stage-18-launch-checklists.md",
+    "docs/stage-16-recovery-runbook.md",
+    "docs/stage-18-operational-handoff.md",
+    "docs/stage-18-release-manifest.json",
+    "docs/stage-18-release-report.md"
+  ]
+}

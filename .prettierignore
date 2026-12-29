@@ -1,0 +1,9 @@
+node_modules
+.next
+dist
+out
+coverage
+package-lock.json
+public/assets
+.playwright-cli
+next-env.d.ts

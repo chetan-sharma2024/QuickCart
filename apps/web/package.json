@@ -1,0 +1,35 @@
+{
+  "name": "@quickcart/web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "node ../../scripts/run-next-build.mjs",
+    "start": "next start -p 3000",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@quickcart/contracts": "*",
+    "@quickcart/domain": "*",
+    "@quickcart/persistence": "*",
+    "leaflet": "^1.9.4",
+    "lucide-react": "1.87.0",
+    "next": "16.5.0",
+    "next-auth": "5.0.0-beta.32",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "recharts": "^3.11.3",
+    "server-only": "0.0.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/leaflet": "^1.9.23",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "eslint-config-next": "16.5.0",
+    "tailwindcss": "4.3.5"
+  }
+}

@@ -1,0 +1,1363 @@
+1. Context & Files to Attach:
+
+Implement QuickCart Stage 14 — Secure OTP and Delivery Completion in the existing Stage 13 workspace.
+
+The objective is to complete the end-to-end grocery delivery lifecycle. The customer privately receives a delivery OTP, the assigned delivery partner verifies that OTP during physical handover, and the system completes the order, confirms COD collection where applicable, records courier earnings, releases the courier, stops live tracking, and closes the conversation for sending.
+
+This stage must satisfy PRD AC-11.
+
+Open and review the following existing project files and folders:
+
+- Root PROJECT_MEMORY.md.
+- docs/stage-00-scope-and-decisions.md or its actual registered location.
+- Approved OTP expiry, regeneration, attempt-limit, rate-limit, encryption, and retention decisions.
+- packages/contracts/ — existing enums, DTOs, Zod schemas, error envelopes, command results, and Socket.io event contracts.
+- packages/domain/ — existing order, delivery assignment, inventory, payment, tracking, authentication, chat, and authorization services.
+- packages/persistence/ — existing models, repositories, transaction helpers, migration runner, and idempotency implementation.
+- packages/integrations/ — existing server-side integration and configuration infrastructure.
+- apps/web/src/app/ — customer tracking page and delivery partner active-trip pages.
+- apps/web/src/components/ — shared forms, buttons, dialogs, feedback components, tracking components and layouts.
+- apps/web/src/store/ — Redux Toolkit slices, typed hooks, and client cleanup logic.
+- apps/realtime/src/ — Socket.io server, room authorization, event publication, tracking, and chat handlers.
+- apps/realtime/src/jobs/ — transactional outbox and existing durable worker infrastructure.
+- tests/, scripts/, package.json, package-lock.json, .env.example, and environment validators.
+
+Specifically locate the existing implementations of:
+
+- DeliveryOtp created during Stage 12.
+- DeliveryAssignment.
+- Order.
+- OrderStatusHistory.
+- PaymentAttempt.
+- User.
+- AuditLog.
+- EventOutbox.
+- Notification.
+- Stage 02 transaction and idempotency helpers.
+- Stage 07 COD payment obligation.
+- Stage 08 Stripe settlement.
+- Stage 09 fulfillment transition service.
+- Stage 10 socket authorization and access revocation.
+- Stage 11 courier active-order locking.
+- Stage 12 trip-start OTP generation, GPS tracking and failure handling.
+- Stage 13 assignment-scoped chat and historical access rules.
+
+Read PROJECT_MEMORY.md first and inspect the actual existing implementations before creating or modifying files.
+
+Use all eight QuickCart engineering specification documents, particularly:
+
+- DRP Stage 14, page 18 — Secure OTP and delivery completion.
+- PRD FR-8.1 — OTP generation.
+- PRD FR-8.2 — OTP verification.
+- PRD FR-8.3 — OTP regeneration.
+- PRD FR-8.4 — Delivery completion.
+- PRD FR-8.5–8.6 — Courier earnings and payout scope.
+- PRD AC-11 — Delivery verification acceptance scenario.
+- TAD §15 — Chat, OTP and delivery completion architecture.
+- DSS §10 — Order aggregate.
+- DSS §11 — Order history and immutable snapshots.
+- DSS §12 — Payment attempts.
+- DSS §§14–15 — Delivery assignment and custody.
+- DSS §16 — Secure delivery OTP state.
+- DSS §23 — Payment and OTP concurrency contracts.
+- ASD §§2–5 — Shared contracts and authorization.
+- ASD §§18–19 — API-059, API-061 and API-062.
+- ASD §28 — Command integrity.
+- UXD C11 — Customer tracking and delivery OTP.
+- UXD D04 — Delivery handover and completion.
+- TQS TC-059, TC-061 and TC-062.
+- TQS OTP-01 through OTP-06.
+- DVG — OTP key management and environment configuration.
+
+Preserve existing functionality from Stages 00–13.
+
+
+2. Strict Coding & Output Rules (Non-Negotiable):
+
+- Implement Stage 14 only.
+- Implement exactly three new REST API contracts.
+- Reuse the existing deliveryotps collection introduced in Stage 12.
+- Do not create additional OTP, payment, courier earnings, transaction, or payout collections.
+- Reuse the existing Socket.io event infrastructure.
+- Do not introduce undocumented Socket.io events.
+- Do not implement Stage 15 analytics, earnings dashboards, notification-management screens, or reporting APIs.
+
+Coding requirements:
+
+- Generate 100% complete working files with exact project-relative paths.
+- Never use TODOs, placeholder functions, incomplete implementations, omitted imports, or comments such as “rest of code unchanged”.
+- If workspace editing is available, modify complete files directly.
+- Preserve the existing monorepo architecture:
+
+  apps/web/
+  apps/realtime/
+  packages/contracts/
+  packages/domain/
+  packages/persistence/
+  packages/integrations/
+  tests/
+  scripts/
+
+- Use strict TypeScript.
+- No explicit or implicit any.
+- Use shared Zod schemas for all application inputs and outputs.
+- Follow existing response envelopes and error codes.
+- Use Mongoose with autoIndex: false.
+- Apply any approved index corrections through the existing migration runner.
+- Use BSON UTC timestamps and ObjectId references.
+- Use integer paise for all INR calculations.
+- Await params in dynamic Next.js App Router routes and pages.
+- Preserve next/dynamic with ssr: false inside client components for Leaflet.
+- Use existing authentication, authorization, transaction, and idempotency infrastructure.
+- Never trust customerId, courierId, order totals, payout amounts, payment status, order status, or assignment status supplied by the client.
+
+OTP security requirements:
+
+- Never persist plaintext delivery OTPs.
+- Never return delivery OTPs through ordinary order, assignment, tracking, or payment APIs.
+- Never expose OTPs to administrators.
+- Never expose OTPs to delivery partners through a retrieval API.
+- Never include OTPs in Socket.io events.
+- Never include OTPs in notification messages.
+- Never include OTPs in audit records or application logs.
+- Never place OTPs in URLs.
+- Never persist OTPs in Redux, localStorage, sessionStorage, or generic idempotency replay records.
+- Never implement a hard-coded master OTP.
+- Never implement an OTP bypass for administrators or development environments.
+- Keep encryption and verification keys exclusively in protected server-side configuration.
+
+
+3. Exact Implementation Tasks:
+
+PART A — Finalize Delivery OTP Persistence
+
+Review the existing Stage 12 DeliveryOtp model.
+
+Physical collection:
+deliveryotps
+
+Mongoose model:
+DeliveryOtp
+
+Ensure the existing model follows DSS §16 exactly.
+
+Required fields:
+
+- orderId — ObjectId, required.
+- assignmentId — ObjectId, required.
+- codeVersion — Number, default 1.
+- ciphertext — String, protected.
+- nonce — String, protected.
+- authTag — String, protected.
+- encryptionKeyId — String.
+- verifier — String, protected, select:false.
+- verifierKeyId — String.
+- generatedAt — Date.
+- expiresAt — Date.
+- failedAttempts — Number, default 0.
+- totalFailedAttempts — Number, default 0.
+- regenerationCount — Number, default 0.
+- lastRegeneratedAt — Date, nullable.
+- consumedAt — Date, nullable.
+- invalidatedAt — Date, nullable.
+- version — Number, default 0.
+
+Preserve the DSS common timestamp conventions.
+
+Required indexes:
+
+1. Unique index:
+   { assignmentId: 1 }
+
+2. Order-scoped index:
+   { orderId: 1 }
+
+Do not create multiple active OTP documents for the same assignment.
+
+Regeneration must update the existing OTP document with a new protected code and incremented codeVersion.
+
+Preserve non-secret historical metadata after consumption or invalidation.
+
+Ensure ordinary queries and accidental population cannot expose protected OTP material.
+
+
+PART B — Secure OTP Generation and Protection
+
+Review and complete the Stage 12 OTP generation implementation triggered by:
+
+API-057 POST /api/delivery/assignments/{id}/start
+
+OTP generation requirements:
+
+- Generate the OTP when the order enters OutForDelivery.
+- Generate a cryptographically random six-digit numeric code.
+- Preserve leading zeroes by treating the code as a string.
+- Bind the OTP to the correct order, assignment and codeVersion.
+- Use the approved authenticated encryption mechanism for customer display.
+- Use a separate keyed HMAC verifier for verification.
+- Keep encryption keys and HMAC keys separate.
+- Use the approved key identifiers and rotation policy.
+- Use constant-time comparison for verification.
+- Ensure OTP generation occurs once for the same successful trip-start command.
+
+Baseline policy from the specifications:
+
+- OTP length: 6 digits.
+- OTP validity: 30 minutes proposed.
+- Maximum failed attempts: 5 proposed.
+- Regeneration cooldown: 60 seconds.
+- Aggregate attempt and regeneration limits: follow the approved Stage 00 policy.
+
+Use existing server-side configuration.
+
+Do not silently replace approved values with new defaults.
+
+If required policy decisions remain unresolved, identify them precisely and keep the affected production configuration pending.
+
+Provide the exact required environment-variable names from the DVG and existing configuration conventions.
+
+Update .env.example using empty values or safe placeholders.
+
+Never include actual encryption keys or secrets in generated documentation or chat output.
+
+
+PART C — Customer OTP Retrieval API
+
+Implement:
+
+API-061
+
+GET /api/orders/{id}/otp
+
+Authorization:
+Authenticated customer who owns the order.
+
+HTTP success:
+200 OK
+
+Request body:
+None.
+
+Response data:
+
+{
+  code: string,
+  codeVersion: number,
+  expiresAt: string,
+  canRegenerate: boolean,
+  retryAfterSeconds?: number
+}
+
+Implementation requirements:
+
+1. Validate the authenticated session.
+
+2. Verify that the account belongs to the customer role and is currently authorized.
+
+3. Validate the order ID.
+
+4. Verify that the customer owns the order.
+
+5. Verify that the order is currently OutForDelivery.
+
+6. Resolve the current delivery assignment.
+
+7. Confirm that the OTP belongs to that exact order and assignment.
+
+8. Verify that the OTP is active, unconsumed, unexpired, and permitted for retrieval.
+
+9. Decrypt the protected customer-display value only after authorization succeeds.
+
+10. Return the exact ASD response data.
+
+11. Apply Cache-Control: no-store and prevent Next.js or intermediary caching.
+
+12. Calculate regeneration eligibility using server time and the approved policy.
+
+Expected documented errors include:
+
+- 409 OTP_NOT_AVAILABLE
+- 409 OTP_EXPIRED
+
+Apply existing authentication, ownership, and resource-disclosure error conventions.
+
+Deny access to:
+
+- Other customers.
+- Delivery partners, including the currently assigned courier.
+- Administrators.
+- Anonymous users.
+- Suspended or revoked sessions.
+
+Ensure OTP retrieval does not regenerate the OTP or reset its expiry and failed-attempt counters.
+
+
+PART D — Customer OTP Regeneration API
+
+Implement:
+
+API-062
+
+POST /api/orders/{id}/otp/regenerate
+
+Authorization:
+Owning customer.
+
+Required header:
+
+Idempotency-Key
+
+Request body:
+
+{
+  "expectedCodeVersion": 1
+}
+
+Success response:
+
+HTTP 200
+
+{
+  codeVersion: number,
+  expiresAt: string,
+  retryAfterSeconds: number
+}
+
+Implementation requirements:
+
+1. Verify customer ownership and active session.
+
+2. Verify that the order remains OutForDelivery.
+
+3. Verify the current active assignment.
+
+4. Validate expectedCodeVersion.
+
+5. Enforce the regeneration cooldown.
+
+6. Enforce approved per-order regeneration and aggregate attempt limits.
+
+7. Generate a new secure six-digit code.
+
+8. Atomically rotate the encrypted customer-display value and verifier.
+
+9. Increment codeVersion.
+
+10. Update generatedAt and expiresAt.
+
+11. Increment regenerationCount.
+
+12. Update lastRegeneratedAt.
+
+13. Reset only the applicable per-code failedAttempts according to the approved policy.
+
+14. Preserve aggregate failed-attempt protection.
+
+15. Invalidate the previous code immediately.
+
+16. Return only the documented regeneration metadata.
+
+The customer must retrieve the new code separately through API-061.
+
+Expected errors:
+
+- 409 OTP_ROTATED
+- 409 OTP_NOT_AVAILABLE
+- 429 OTP_COOLDOWN
+
+Handle concurrency correctly.
+
+If two regeneration requests use the same expectedCodeVersion:
+
+- Only one new generation may be committed.
+- An identical successful retry using the same idempotency key must return the previous safe result.
+- A conflicting new request must follow the documented version or cooldown rules.
+
+A lost response must never cause multiple unintended OTP rotations.
+
+OTP regeneration must never extend access beyond the permitted delivery lifecycle or bypass aggregate limits.
+
+
+PART E — Delivery Partner OTP Verification API
+
+Implement:
+
+API-059
+
+POST /api/delivery/assignments/{id}/verify-otp
+
+Authorization:
+Currently assigned, authenticated delivery partner.
+
+Required header:
+
+Idempotency-Key
+
+Request body for COD:
+
+{
+  "code": "123456",
+  "codeVersion": 1,
+  "codCollected": true,
+  "collectedAmountMinor": 19000,
+  "expectedVersion": 3
+}
+
+Request body for prepaid Stripe orders:
+
+{
+  "code": "123456",
+  "codeVersion": 1,
+  "expectedVersion": 3
+}
+
+The example code is illustrative only. Always use the actual customer-provided code during verification.
+
+Follow the ASD contract:
+
+- code — required string containing exactly six digits.
+- codeVersion — optional number according to the approved contract.
+- codCollected — conditional boolean.
+- collectedAmountMinor — conditional integer minor-unit amount.
+- expectedVersion — required assignment version.
+
+HTTP success:
+200 OK
+
+Response:
+Existing CommandResult DTO.
+
+Verification sequence:
+
+1. Validate the authenticated delivery partner.
+
+2. Verify the account role is delivery.
+
+3. Verify active account status and valid session.
+
+4. Resolve the assignment and corresponding order.
+
+5. Verify the assignment is the current assignment for that order.
+
+6. Verify that the assignment belongs to the authenticated courier.
+
+7. Verify activeOrderId and activeAssignmentId match.
+
+8. Verify the order is OutForDelivery.
+
+9. Verify the assignment remains eligible for completion.
+
+10. Check the assignment's expectedVersion.
+
+11. Load protected OTP material through a restricted server-side query.
+
+12. Verify order and assignment binding.
+
+13. Verify codeVersion when supplied and use the current server-side version for verification.
+
+14. Verify that the OTP is unconsumed and not invalidated.
+
+15. Verify the expiry deadline against server time.
+
+16. Verify failed-attempt and aggregate rate limits.
+
+17. Verify the submitted code using the approved keyed verifier.
+
+18. Verify payment eligibility and COD collection requirements.
+
+19. Execute the guarded completion transaction.
+
+Expected documented errors:
+
+- 400 OTP_INVALID
+- 400 COD_CONFIRMATION_REQUIRED
+- 409 OTP_EXPIRED
+- 409 OTP_ROTATED
+- 429 OTP_ATTEMPTS_LIMITED
+
+Preserve existing authorization, assignment-revocation and version-conflict handling.
+
+Never return the expected OTP value in an error response.
+
+
+PART F — Failed OTP Attempt Handling
+
+This is a critical correctness requirement.
+
+When a delivery partner submits an incorrect OTP:
+
+- Increment failedAttempts atomically.
+- Increment totalFailedAttempts atomically.
+- Apply the approved aggregate rate-limit policy.
+- Guard the update using the active OTP version and current delivery state.
+- Persist the counter update before returning the error.
+- Do not accidentally roll back the failed-attempt increment when returning OTP_INVALID.
+
+For an invalid OTP:
+
+- Order must remain OutForDelivery.
+- Assignment must remain active.
+- Payment must remain unchanged.
+- Courier lock must remain unchanged.
+- Courier earnings must remain unchanged.
+- Inventory must remain unchanged.
+
+When the maximum failed-attempt threshold is reached:
+
+- Deny further verification under that OTP generation.
+- Return the documented attempts-limited error.
+- Enforce the approved regeneration and aggregate recovery policy.
+
+Concurrent incorrect submissions must not lose counter increments or bypass the configured attempt limit.
+
+An incorrect attempt racing with regeneration must not incorrectly increment the new generation's per-code counter.
+
+Do not count a transport retry of an already processed failed command twice where the approved idempotency contract provides replay protection.
+
+
+PART G — Cash-on-Delivery Collection Validation
+
+For COD orders, successful OTP validation alone must not complete delivery.
+
+Require explicit confirmation of full cash collection.
+
+Example:
+
+Order total:
+₹190.00
+
+Stored pricing.totalMinor:
+19000
+
+Required confirmation:
+
+{
+  "codCollected": true,
+  "collectedAmountMinor": 19000
+}
+
+Reject:
+
+- Missing codCollected.
+- codCollected = false.
+- Missing collectedAmountMinor.
+- Amount smaller than the payable total.
+- Amount greater than the payable total.
+- Negative amounts.
+- Fractional minor-unit amounts.
+- Arbitrary client-supplied order totals.
+
+Use the immutable server-side order pricing snapshot.
+
+For a valid OTP with missing or incorrect COD collection information:
+
+- Return COD_CONFIRMATION_REQUIRED.
+- Do not consume the OTP.
+- Do not complete delivery.
+- Do not settle the COD payment.
+- Do not release the courier.
+- Do not create a payout.
+- Do not count a valid OTP as an incorrect attempt.
+
+For prepaid Stripe orders:
+
+- Require the existing verified Paid settlement.
+- Do not request additional cash collection.
+- Do not create another payment attempt.
+- Do not change the original verified Stripe settlement.
+- Do not charge the customer again.
+
+
+PART H — Atomic Delivery Completion Transaction
+
+Implement the successful delivery completion operation using the existing MongoDB replica-set transaction infrastructure.
+
+All business mutations must succeed together.
+
+Revalidate the necessary state and versions inside the transaction.
+
+H1. Consume the OTP.
+
+- Set consumedAt.
+- Increment the appropriate guarded version.
+- Remove ciphertext.
+- Remove nonce.
+- Remove authTag.
+- Remove verifier.
+- Preserve permitted non-secret metadata.
+- Prevent subsequent consumption.
+
+H2. Update the Order.
+
+Transition:
+
+OutForDelivery → Delivered
+
+Update:
+
+- orderStatus = Delivered.
+- deliveredAt = authoritative UTC timestamp.
+- Appropriate payment summary fields.
+- Order version.
+
+Preserve immutable order snapshots and permitted historical delivery references.
+
+H3. Complete the DeliveryAssignment.
+
+Update:
+
+- status = Completed.
+- isActive = false.
+- completedAt = authoritative UTC timestamp.
+- Applicable custody resolution fields according to DSS.
+- Assignment version.
+
+Preserve:
+
+- Assigned courier identity.
+- Assignment attempt number.
+- Historical pickup and trip timestamps.
+- Immutable payoutMinor.
+- Immutable payout currency.
+
+H4. Complete COD settlement.
+
+For COD orders only:
+
+Update the existing COD PaymentAttempt created during Stage 07.
+
+Apply the specified settlement fields:
+
+- status = Paid.
+- isPrimary = true.
+- paidAt.
+- settledAmountMinor.
+- collectedBy.
+- collectionConfirmedAt.
+- Appropriate payment-attempt version.
+
+Update the Order payment summary consistently:
+
+- paymentStatus = Paid.
+- primaryPaymentAttemptId references the settled COD attempt.
+
+Do not create a duplicate COD payment attempt.
+
+H5. Record courier earnings.
+
+The completed DeliveryAssignment's existing payoutMinor and currency represent the earned payout under the specification.
+
+Example:
+
+The assignment originally captured a payout of ₹40.
+
+payoutMinor = 4000
+
+The courier successfully completes delivery.
+
+The earned payout for that assignment is ₹40.
+
+If the admin later changes the store's courier payout to ₹50, the old assignment must still contribute only ₹40 to historical earnings.
+
+Do not recalculate historical payouts using current store settings.
+
+Do not create a separate courier earnings collection.
+
+Do not implement automated bank transfers.
+
+Do not build Stage 15 dashboard calculations or chart pages in this stage.
+
+H6. Release the courier lock.
+
+Conditionally clear:
+
+- activeOrderId.
+- activeAssignmentId.
+
+Only clear these fields when they still match the completed order and assignment.
+
+Preserve the courier's existing availability preference according to the approved eligibility rules.
+
+Recalculate offer eligibility using the Stage 11 logic.
+
+Never release an unrelated or newer courier lock.
+
+H7. Record history, audit and durable events.
+
+Within the same transaction:
+
+- Append one OrderStatusHistory entry for OutForDelivery → Delivered.
+- Record the authenticated actor and authoritative timestamp.
+- Record required audit information without sensitive OTP data.
+- Create the required notification records specified for delivery completion.
+- Create the required transactional outbox records.
+- Use deterministic operation keys to prevent duplicate effects.
+
+Use the existing notification and event definitions.
+
+Do not implement additional notification-management APIs.
+
+H8. Preserve inventory correctness.
+
+Stock was already committed during order confirmation.
+
+Successful delivery must not:
+
+- Deduct stock again.
+- Reserve inventory again.
+- Create duplicate Commit movements.
+- Restore delivered inventory.
+
+H9. Transaction failure.
+
+If any operation fails before commit:
+
+- Roll back every successful-completion mutation.
+- Preserve the order's valid previous state.
+- Preserve the courier's valid active lock.
+- Preserve the unconsumed OTP when still valid.
+- Allow an authorized retry.
+
+Keep Socket.io broadcasts and external calls outside retriable database transaction callbacks.
+
+
+PART I — Idempotency and Concurrency Protection
+
+Implement the Stage 02 replay strategy together with DSS §23.
+
+Critical scenarios:
+
+Scenario 1 — Duplicate button click.
+
+The delivery partner clicks Complete Delivery twice.
+
+Expected:
+
+- One successful delivery.
+- One consumed OTP.
+- One completed assignment.
+- One earned payout.
+- One COD settlement.
+- One fulfillment history transition.
+
+Scenario 2 — Lost HTTP response.
+
+The database transaction succeeds, but the courier does not receive the response.
+
+When retrying the same authorized command with the same idempotency key:
+
+- Return the previous safe completion outcome.
+- Do not require a second OTP consumption.
+- Do not deduct or credit money again.
+- Do not expose historical private information beyond the permitted completion response.
+
+Recognize a valid successful replay before rejecting it solely because the completion transaction already released the courier lock.
+
+Scenario 3 — Concurrent requests using different keys.
+
+Two simultaneous correct verification submissions arrive for the same assignment.
+
+Expected:
+
+- Only one transaction produces completion effects.
+- Subsequent requests follow the documented terminal-state/replay rules.
+- No duplicate earnings or financial mutation.
+
+Scenario 4 — Regeneration and verification race.
+
+The customer requests regeneration while the courier submits the previous OTP.
+
+Expected:
+
+- Exactly one valid business outcome.
+- If regeneration wins, the previous generation cannot complete delivery.
+- If completion wins, regeneration cannot create another active OTP.
+
+Scenario 5 — Failure and completion race.
+
+The courier reports delivery failure while another completion request is processing.
+
+Expected:
+
+- Only one legal transition commits.
+- A DeliveryFailed attempt cannot become Delivered through stale verification.
+- A Delivered order cannot subsequently enter the failed-delivery workflow.
+
+Never store OTP plaintext or an easily recoverable OTP-derived request fingerprint in generic replay storage.
+
+Use the approved secure replay mechanism and preserve minimal safe result identifiers.
+
+
+PART J — Real-Time Updates and Access Revocation
+
+Reuse the existing Stage 10 Socket.io infrastructure.
+
+Integrate the existing events:
+
+- order-status-updated
+- access-revoked
+
+Use the existing assignment and notification contracts where applicable.
+
+After successful database commit:
+
+1. Notify the owning customer of Delivered status.
+
+2. Refresh the authorized admin order state.
+
+3. Update the delivery partner's active-trip state.
+
+4. Stop accepting GPS updates for the completed assignment.
+
+5. Stop the courier's browser geolocation watcher.
+
+6. Remove unauthorized assignment-room memberships.
+
+7. Close chat sending for the completed assignment.
+
+8. Preserve the customer's permitted read-only chat history under the retention policy.
+
+9. Remove the former courier's private chat access.
+
+10. Clear sensitive client-side OTP state.
+
+11. Refresh the courier's availability and offer eligibility where applicable.
+
+Never include OTP values, verifiers, encrypted OTP fields, or private payment credentials in Socket.io payloads.
+
+A failed Socket.io broadcast must not undo a committed delivery.
+
+Reconnecting clients must recover the authoritative state using the existing REST APIs.
+
+
+PART K — Customer OTP UI
+
+UXD Screen: C11
+
+Existing route:
+
+/orders/[id]/tracking
+
+Extend the existing Stage 12 tracking page.
+
+Implement a customer-only delivery verification section.
+
+Required UI:
+
+- Delivery OTP heading.
+- Secure six-digit OTP display.
+- Show/hide code control.
+- OTP expiry countdown.
+- Regenerate OTP action.
+- Regeneration cooldown indicator.
+- Loading state.
+- Expired-code state.
+- Attempts-limited feedback where supported by the contract.
+- Delivery completion state.
+- Clear instructions to share the OTP only during physical handover.
+- Accessible keyboard and mobile interactions.
+
+Behavior:
+
+- Show the OTP section only for the authorized owning customer during the permitted OutForDelivery state.
+- Retrieve the OTP through API-061.
+- Keep the OTP only in temporary component memory.
+- Preserve leading zeroes.
+- Use server timestamps for expiry and cooldown calculations.
+- Disable repeated regeneration while a request is processing.
+- Confirm regeneration according to the UXD interaction rules.
+- After successful regeneration, retrieve the new code using API-061.
+- Immediately remove the previous displayed code.
+- Clear the code when the order is completed, failed, revoked, or no longer authorized.
+- Clear temporary OTP state when navigating away or signing out.
+- Prevent delayed API responses from redisplaying an invalidated code.
+
+Preserve existing:
+
+- Live Leaflet tracking.
+- Delivery partner location updates.
+- Connection status.
+- Stale GPS indicators.
+- Chat navigation.
+- Customer order details.
+
+
+PART L — Delivery Partner Handover UI
+
+UXD Screen: D04
+
+Route:
+
+/delivery/active/complete
+
+Create the delivery completion page according to the existing QuickCart design system.
+
+Integrate navigation from:
+
+/delivery/active
+
+Display:
+
+- Order reference.
+- Permitted delivery details.
+- Payment method.
+- Total payable amount.
+- Current delivery status.
+- Six-digit OTP input.
+- Complete Delivery button.
+- Loading and submission feedback.
+- Wrong OTP feedback.
+- Expired OTP feedback.
+- Regenerated OTP feedback.
+- Attempts-limited feedback.
+- Successful delivery receipt.
+- Earned payout amount from the completed assignment.
+
+For COD orders additionally display:
+
+- Exact cash amount to collect.
+- Collection confirmation checkbox.
+- Clear confirmation wording showing the full payable amount.
+
+Example:
+
+Amount to collect: ₹190.00
+
+[ ] I confirm that I have collected ₹190.00 from the customer.
+
+For prepaid Stripe orders:
+
+- Display the verified payment state.
+- Do not display COD collection controls.
+
+OTP input requirements:
+
+- Accept exactly six numeric characters.
+- Preserve leading zeroes.
+- Support paste.
+- Support mobile numeric keyboard.
+- Provide accessible labels and focus management.
+- Prevent accidental repeated submissions.
+- Never automatically fetch the customer's OTP.
+
+The courier must manually enter the code provided by the customer.
+
+After successful delivery:
+
+- Display delivery success.
+- Display the earned assignment payout.
+- Clear sensitive OTP input.
+- Clear active-trip state.
+- Provide navigation back to the delivery dashboard.
+- Refresh available delivery opportunities according to eligibility.
+
+Handle page refresh or lost response safely using existing authorized recovery and replay behavior.
+
+Do not expose a courier-accessible customer OTP retrieval mechanism.
+
+
+4. Verification Checklist (Before Moving On):
+
+Use the existing isolated MongoDB replica-set test database.
+
+Prepare these test participants:
+
+- Customer A — owning customer.
+- Customer B — unrelated customer.
+- Courier A — current assigned courier.
+- Courier B — unrelated or former courier.
+- Admin — operational administrator.
+
+Prepare two eligible test orders:
+
+Order 1 — COD.
+
+- Order total: ₹190.
+- Amount in paise: 19000.
+- Payment status: Pending.
+- Assignment payout: ₹40.
+- Payout in paise: 4000.
+
+Order 2 — Stripe test-mode prepaid.
+
+- Order total: ₹190.
+- Payment status: Paid.
+- Verified existing Stripe PaymentAttempt.
+- Assignment payout: ₹40.
+
+Run the following commands from the repository root:
+
+npm ci
+npm run db:migrate
+npm run db:migrate
+npm run typecheck
+npm run lint
+npm run test:unit
+npm run test:integration
+npm run build
+
+Run any existing end-to-end test command registered in package.json.
+
+Start the application processes in separate terminals:
+
+Terminal 1:
+
+npm run dev:web
+
+Terminal 2:
+
+npm run dev:realtime
+
+Run TQS TC-059, TC-061, TC-062 and OTP-01 through OTP-06.
+
+TEST 1 — Customer-only OTP retrieval.
+
+- Start an eligible delivery.
+- Retrieve the OTP as Customer A.
+- Confirm a six-digit string is returned.
+- Confirm Cache-Control: no-store.
+- Attempt retrieval as Customer B.
+- Attempt retrieval as Courier A.
+- Attempt retrieval as Courier B.
+- Attempt retrieval as Admin.
+- Attempt anonymous retrieval.
+
+Only Customer A may retrieve the active code.
+
+TEST 2 — OTP storage and privacy.
+
+Inspect:
+
+- DeliveryOtp database record.
+- Ordinary order responses.
+- Delivery assignment responses.
+- Tracking responses.
+- Socket.io frames.
+- Application logs.
+- Audit records.
+- Notification records.
+- Idempotency replay records.
+- Browser persistent storage.
+
+Confirm no plaintext OTP appears outside its permitted temporary display and verification flow.
+
+TEST 3 — Incorrect OTP.
+
+Submit an incorrect six-digit code.
+
+Expected:
+
+- HTTP 400 OTP_INVALID.
+- Failed-attempt counter increases.
+- Order remains OutForDelivery.
+- Assignment remains active.
+- Payment remains unchanged.
+- No earnings are generated.
+- Courier lock remains active.
+
+TEST 4 — Attempt limit.
+
+Submit incorrect codes until the configured maximum is reached.
+
+Also submit multiple incorrect requests concurrently.
+
+Expected:
+
+- Atomic attempt counting.
+- Configured limit enforced.
+- HTTP 429 OTP_ATTEMPTS_LIMITED where applicable.
+- Correct code cannot bypass an exhausted OTP generation.
+- No financial or fulfillment mutation.
+
+TEST 5 — Expired OTP.
+
+Use the existing deterministic test clock to advance beyond OTP expiry.
+
+Attempt verification.
+
+Expected:
+
+- HTTP 409 OTP_EXPIRED.
+- No delivery completion.
+- No payment settlement.
+- No payout.
+
+TEST 6 — OTP regeneration.
+
+- Retrieve the original OTP.
+- Attempt regeneration during cooldown.
+- Advance the test clock beyond the cooldown.
+- Regenerate successfully.
+- Repeat the regeneration request with the same idempotency key.
+- Retrieve the new OTP.
+- Submit the previous generation.
+- Submit the new generation.
+
+Expected:
+
+- Cooldown enforced.
+- Only one rotation for the repeated command.
+- Previous generation rejected.
+- Current generation accepted when all other requirements pass.
+
+TEST 7 — COD collection validation.
+
+Use a valid OTP with:
+
+- Missing collection confirmation.
+- codCollected = false.
+- Missing collected amount.
+- collectedAmountMinor = 18999.
+- collectedAmountMinor = 19001.
+- collectedAmountMinor = 19000 with explicit confirmation.
+
+Only the exact confirmed amount may complete the order.
+
+Verify invalid collection requests do not consume the valid OTP.
+
+TEST 8 — Successful COD delivery.
+
+Execute the full lifecycle:
+
+Customer places COD order
+→ Admin confirms
+→ Admin prepares
+→ Admin marks ReadyForPickup
+→ Admin dispatches
+→ Courier claims
+→ Courier confirms pickup
+→ Courier starts delivery
+→ Customer retrieves OTP
+→ Courier confirms full cash collection
+→ Courier verifies OTP
+→ Order becomes Delivered
+
+Verify database results:
+
+- Order.orderStatus = Delivered.
+- Order.paymentStatus = Paid.
+- DeliveryAssignment.status = Completed.
+- DeliveryAssignment.isActive = false.
+- PaymentAttempt.status = Paid.
+- PaymentAttempt.isPrimary = true.
+- PaymentAttempt.settledAmountMinor = 19000.
+- PaymentAttempt.collectedBy references the completing courier.
+- DeliveryOtp.consumedAt is populated.
+- Protected OTP material is cleared.
+- User.activeOrderId is null.
+- User.activeAssignmentId is null.
+- Exactly one Delivered history transition exists.
+- Earned payout equals 4000 paise.
+- Inventory was not deducted again.
+
+TEST 9 — Successful Stripe delivery.
+
+Execute the full Stripe test-mode order and delivery lifecycle.
+
+Verify:
+
+- Existing verified payment remains Paid.
+- No additional payment attempt is created.
+- No additional customer charge occurs.
+- COD confirmation is not required.
+- Order becomes Delivered.
+- Assignment becomes Completed.
+- Courier earnings are recorded exactly once.
+
+TEST 10 — Duplicate and concurrent verification.
+
+Execute:
+
+- Two simultaneous correct verification requests using the same key.
+- Two simultaneous correct verification requests using different keys.
+- A retry after successful transaction commit with a deliberately discarded HTTP response.
+
+Expected:
+
+- One Delivered transition.
+- One consumed OTP.
+- One completed assignment.
+- One COD settlement where applicable.
+- One earned payout.
+- No duplicate financial or inventory effects.
+
+TEST 11 — Transaction rollback.
+
+Inject a controlled test failure before transaction commit.
+
+Verify:
+
+- No partially delivered order.
+- No prematurely settled payment.
+- No duplicate earnings.
+- No incorrect courier release.
+- OTP remains usable if all eligibility conditions still hold.
+
+TEST 12 — Delivery failure and authorization races.
+
+- Race OTP rotation against verification.
+- Race delivery failure against verification.
+- Attempt completion using a former courier.
+- Attempt completion after assignment revocation.
+- Attempt completion after cancellation.
+- Attempt completion after delivery is already terminal.
+
+Verify one legal outcome and no duplicate effects.
+
+TEST 13 — Tracking and chat shutdown.
+
+After successful delivery:
+
+- Verify GPS updates are rejected.
+- Verify the customer's live tracking stops.
+- Verify courier location watchers are removed.
+- Verify chat sending is closed.
+- Verify customer historical chat remains read-only.
+- Verify former courier private access is removed.
+- Verify the courier can receive new offers when eligible.
+
+TEST 14 — Historical payout integrity.
+
+Complete an assignment with payoutMinor = 4000.
+
+Change the store courier payout configuration to 5000 in an isolated test fixture.
+
+Verify the completed assignment still contributes 4000 paise to historical earnings.
+
+Report every verification result as:
+
+- Passed.
+- Failed.
+- Not run.
+
+Include observed evidence or the exact remaining local verification procedure.
+
+Never fabricate successful test execution.
+
+Do not mark AC-11 complete until the required COD, Stripe, OTP privacy, concurrency, rollback, payout, and courier-release evidence exists.
+
+
+5. PROJECT_MEMORY.md Update Instruction:
+
+Update the existing root PROJECT_MEMORY.md while preserving all information from Stages 00–13.
+
+A. Architecture & Conventions
+
+Record:
+
+- OTP generation lifecycle.
+- Encrypted OTP display mechanism.
+- Keyed OTP verification.
+- Customer-only retrieval.
+- Regeneration and cooldown rules.
+- Failed-attempt accounting.
+- COD collection validation.
+- Delivery completion transaction.
+- Idempotent completion and replay behavior.
+- Assignment payout calculation.
+- Tracking and chat termination.
+- Courier lock release.
+
+B. File Registry
+
+Record every created or modified file with:
+
+- Exact project-relative file path.
+- One-line responsibility.
+
+Include relevant:
+
+- Models.
+- Repositories.
+- Services.
+- Zod contracts.
+- API route handlers.
+- Customer OTP components.
+- Delivery completion components.
+- Socket integration.
+- Environment validators.
+- Migrations.
+- Tests.
+
+C. Database Registry
+
+Update existing model documentation for:
+
+- DeliveryOtp.
+- DeliveryAssignment.
+- Order.
+- PaymentAttempt.
+- User.
+- OrderStatusHistory.
+- Notification.
+- EventOutbox.
+- AuditLog.
+
+Record:
+
+- Important fields.
+- ObjectId relationships.
+- Unique indexes.
+- OTP consumption rules.
+- Payment settlement effects.
+- Courier lock release rules.
+- Completed assignment payout semantics.
+
+Record zero new collections if the Stage 12 DeliveryOtp schema already exists as required.
+
+D. API & Realtime Registry
+
+Register the following implemented endpoints:
+
+- API-059 POST /api/delivery/assignments/{id}/verify-otp
+- API-061 GET /api/orders/{id}/otp
+- API-062 POST /api/orders/{id}/otp/regenerate
+
+Update existing integration details for:
+
+- API-057 trip-start OTP generation.
+- order-status-updated.
+- access-revoked.
+- Tracking termination.
+- Chat termination.
+
+Document required environment variable names without actual values.
+
+Never record OTPs, encryption keys, HMAC keys, authentication credentials, or sensitive delivery information.
+
+E. Progress Tracker
+
+Record:
+
+- Stage 14 implementation status.
+- Completed API contracts.
+- Customer OTP retrieval status.
+- OTP regeneration status.
+- Courier OTP verification status.
+- COD settlement status.
+- Stripe delivery status.
+- Delivery completion transaction status.
+- Completed verification evidence.
+- Outstanding blockers.
+- PRD AC-11 acceptance status.
+
+Next pending stage:
+
+Stage 15 — Notifications, Analytics and Dashboards.
+
+FINAL DELIVERY REQUIREMENTS:
+
+After completing implementation, provide:
+
+1. Summary of implemented functionality.
+2. Complete list of created and modified files.
+3. Required environment variable names and local configuration instructions.
+4. Database migration instructions, if applicable.
+5. Required terminal commands.
+6. Manual testing instructions using customer, administrator and courier browser sessions.
+7. Complete COD delivery testing workflow.
+8. Complete Stripe test-mode delivery workflow.
+9. Test execution results and remaining blockers.
+10. Updated PROJECT_MEMORY.md.
+
+Complete Stage 14 only and wait for my confirmation before starting Stage 15.

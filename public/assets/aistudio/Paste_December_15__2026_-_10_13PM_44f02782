@@ -1,0 +1,2535 @@
+QUICKCART — STAGE 19
+FINAL PROJECT AUDIT, MISSING FUNCTIONALITY DETECTION & BUG FIXING
+
+You are acting as the Lead Software Architect, Senior Full-Stack Developer, QA Automation Engineer and Technical Code Reviewer for QuickCart.
+
+I have completed the planned development sequence from Stage 00 through Stage 18.
+
+You must now perform an additional, comprehensive post-development audit of the entire existing application.
+
+This is an owner-authorized verification stage beyond the original DRP roadmap.
+
+Your responsibility is to inspect the actual source code, compare it against all eight engineering specification documents, identify missing or incorrectly implemented functionality, detect integration problems, fix verified defects and establish the actual completion status of the application.
+
+Do not assume that previous AI-generated implementations are correct simply because they exist.
+
+Do not assume that a feature works simply because its UI is visible.
+
+Do not assume that a previous stage passed simply because PROJECT_MEMORY.md says it was completed.
+
+Verify everything through actual source code, runtime behavior, database assertions and executable tests wherever possible.
+
+IMPORTANT:
+
+This is an AUDIT AND CORRECTION task.
+
+Do not simply review the application and give me recommendations.
+
+Directly fix the verified problems that you can resolve within the existing approved architecture.
+
+Do not recreate the project.
+Do not redesign the entire website.
+Do not introduce new business features.
+Do not perform production deployment.
+
+============================================================
+1. Context & Files to Attach:
+============================================================
+
+Read PROJECT_MEMORY.md completely before making changes.
+
+Inspect the complete existing QuickCart repository, including all frontend, backend, database, realtime, integration, configuration and testing files.
+
+A. AUTHORITATIVE SPECIFICATION DOCUMENTS
+
+Read all eight approved documents.
+
+1. QuickCart_Product_Requirements_Document_v1.1.pdf
+
+2. QuickCart_Technical_Architecture_Document_v1.1.pdf
+
+3. QuickCart_Data_Schema_Specification_v1.1.pdf
+
+4. QuickCart_API_Specification_Document_v1.0.pdf
+
+5. QuickCart_UI_UX_Design_Specification_v1.0.pdf
+
+6. QuickCart_Development_Roadmap_and_Implementation_Plan_v1.0.pdf
+
+7. QuickCart_Testing_and_Quality_Assurance_Specification_v1.0.pdf
+
+8. QuickCart_Deployment_and_DevOps_Guide_v1.0.pdf
+
+Use the attached documents even if their filenames contain additional download suffixes.
+
+B. SPECIFICATION COVERAGE
+
+PRD v1.1
+
+- Complete functional requirements
+- Complete non-functional requirements
+- FR-1 through FR-11
+- §13 — Business rules
+- §§16–18 — Verification and acceptance requirements
+- AC-01 through AC-12
+
+TAD v1.1
+
+- Complete approved system architecture
+- Monorepo structure
+- Authentication
+- Authorization
+- Domain service boundaries
+- MongoDB transactions
+- Payment integration
+- Realtime architecture
+- Background workers
+- Deployment requirements
+- §§19–22 — Operations and verification
+
+DSS v1.1
+
+- §§02–26
+- All 23 approved database collections
+- All schema fields
+- All enum values
+- All ObjectId relationships
+- All database indexes
+- All transaction invariants
+- All approved retention policies
+
+ASD v1.0
+
+- API-001 through API-083
+- All approved HTTP methods and paths
+- All request and response DTOs
+- All validation requirements
+- All authorization requirements
+- All error responses
+- All 15 approved Socket.io events
+- §§25–30 — Realtime contracts and verification
+
+UXD v1.0
+
+- All 46 approved UI identifiers
+- Customer workflows
+- Admin workflows
+- Delivery partner workflows
+- Shared authentication workflows
+- Responsive behavior
+- Accessibility requirements
+- Loading, empty and error states
+
+DRP v1.0
+
+- Stage 00 through Stage 18
+- All implementation requirements
+- All stage exit gates
+- All dependencies
+- G0 through G5 release gates
+
+TQS v1.0
+
+- §§01–41
+- TC-001 through TC-083
+- RACE-01 through RACE-06
+- PAY-01 through PAY-07
+- DSP-01 through DSP-06
+- OTP-01 through OTP-06
+- SOCK-01 through SOCK-08
+- OPS-01 through OPS-07
+- SEC-01 through SEC-07
+- UX-01 through UX-06
+- BR-01 through BR-12
+- AC-01 through AC-12
+
+DVG v1.0
+
+- §§01–22
+- Environment configuration
+- Hosting compatibility
+- Third-party integrations
+- Database migration
+- Worker configuration
+- Deployment readiness
+- Monitoring
+- Backup and recovery
+
+C. EXISTING PROJECT FILES
+
+Inspect the entire existing project.
+
+Root:
+
+- PROJECT_MEMORY.md
+- package.json
+- package-lock.json
+- tsconfig.json, where present
+- Existing TypeScript configuration
+- Existing ESLint configuration
+- .env.example
+- .gitignore
+- Existing workspace configuration
+- Existing build configuration
+- Existing deployment configuration
+- Existing CI/CD configuration
+
+Frontend and REST APIs:
+
+- apps/web/
+- apps/web/src/app/
+- apps/web/src/components/
+- apps/web/src/store/
+- All existing pages
+- All existing layouts
+- All existing route handlers
+- All existing hooks
+- All existing API clients
+- All existing frontend services
+- All existing authentication utilities
+- All existing context providers
+- All existing Socket.io providers
+- All existing middleware and authorization utilities
+
+Realtime service:
+
+- apps/realtime/
+- apps/realtime/src/
+- apps/realtime/src/jobs/
+- Existing Socket.io server
+- Existing connection handlers
+- Existing room authorization
+- Existing event handlers
+- Existing background workers
+- Existing outbox processing
+
+Shared packages:
+
+- packages/contracts/
+- packages/domain/
+- packages/persistence/
+- packages/integrations/
+
+Other:
+
+- scripts/
+- tests/
+- docs/
+- Existing database migrations
+- Existing seed scripts
+- Existing environment validators
+- Existing provider adapters
+- Existing deployment scripts
+- Existing test reports
+- Existing Stage 17 release evidence
+- Existing Stage 18 deployment documentation
+
+Resolve actual filenames from the repository.
+
+Do not invent file paths where equivalent functionality already exists.
+
+D. COMPLETE PREVIOUS STAGE REVIEW
+
+Review all preceding implementation stages.
+
+Stage 00 — Architecture and project decisions
+Stage 01 — Monorepo foundation
+Stage 02 — Database and shared infrastructure
+Stage 03 — Authentication and authorization
+Stage 04 — Store settings and configuration
+Stage 05 — Catalog and inventory management
+Stage 06 — Shopping cart
+Stage 07 — Checkout, reservations and COD
+Stage 08 — Stripe payments and refunds
+Stage 09 — Order management and fulfillment
+Stage 10 — Socket.io realtime infrastructure
+Stage 11 — Delivery dispatch and assignment
+Stage 12 — Delivery lifecycle and GPS tracking
+Stage 13 — Customer and delivery partner chat
+Stage 14 — OTP verification and delivery completion
+Stage 15 — Notifications, analytics and dashboards
+Stage 16 — Audit, recovery and worker hardening
+Stage 17 — Integrated QA and release candidate
+Stage 18 — Deployment preparation and stabilization
+
+Treat the actual repository as evidence of implementation.
+
+Treat the approved specifications and documented decisions as the source of required behavior.
+
+============================================================
+2. Strict Coding & Output Rules (Non-Negotiable):
+============================================================
+
+1. Inspect the existing application before modifying it.
+
+2. Follow all eight specification documents strictly.
+
+3. Do not introduce features outside the approved specifications.
+
+4. Preserve the existing architecture:
+
+   apps/web
+   apps/realtime
+   packages/contracts
+   packages/domain
+   packages/persistence
+   packages/integrations
+
+5. Do not recreate working modules unnecessarily.
+
+6. Do not replace existing libraries with alternative libraries.
+
+7. Preserve existing approved dependency versions.
+
+8. Use strict TypeScript.
+
+9. Never use:
+
+   - any
+   - as any
+   - @ts-ignore
+   - @ts-nocheck
+
+10. Use Zod validation for all applicable inputs and outputs.
+
+11. Preserve Mongoose configuration:
+
+    autoIndex: false
+
+12. Manage database indexes using explicit migrations.
+
+13. Preserve the exact approved database collection names.
+
+14. Use integer paise for all INR currency calculations.
+
+15. Preserve UTC timestamps and store-time-zone reporting.
+
+16. Preserve Next.js App Router conventions.
+
+17. Await dynamic route parameters.
+
+18. Use next/dynamic with ssr: false inside Client Components for Leaflet.
+
+19. Preserve exact role names:
+
+    customer
+    admin
+    delivery
+
+20. Preserve server-side role authorization and ownership checks.
+
+21. Preserve existing MongoDB transaction boundaries.
+
+22. Preserve payment idempotency and provider reconciliation.
+
+23. Preserve worker lease ownership protections.
+
+24. Do not introduce fake production data.
+
+25. Do not hardcode API responses.
+
+26. Do not hardcode user identities or authentication state.
+
+27. Do not use fake success messages when an operation fails.
+
+28. Do not remove existing functionality to resolve errors.
+
+29. Do not weaken validation or authorization to make tests pass.
+
+30. Do not suppress genuine TypeScript, runtime or build errors.
+
+31. Do not delete failing tests to obtain a successful build.
+
+32. Never use incomplete implementation placeholders:
+
+    // TODO
+    // implement later
+    // existing code unchanged
+    // ... rest of code
+    // dummy implementation
+
+33. Every created or modified file must be complete.
+
+34. Directly modify the existing workspace where editing is supported.
+
+35. Preserve unrelated existing user changes.
+
+36. Never expose production secrets or actual credentials.
+
+37. Never delete production data.
+
+38. Never execute real payments or refunds.
+
+39. Never perform destructive tests against production.
+
+40. Never perform production deployment.
+
+41. Never fabricate test results.
+
+42. Never report a feature as fully working without appropriate verification.
+
+43. When external credentials are missing, complete all independent code corrections and identify the precise remaining configuration.
+
+44. Fix verified defects at their root cause.
+
+45. Rerun affected tests after every correction.
+
+46. Work through the audit in controlled batches to avoid output truncation.
+
+47. Maintain an internal checklist so no module is silently skipped.
+
+48. If an execution or context limit is reached, preserve progress in PROJECT_MEMORY.md and the audit report. Identify the exact remaining work without claiming completion.
+
+============================================================
+3. Exact Implementation Tasks:
+============================================================
+
+------------------------------------------------------------
+TASK 1 — BASELINE PROJECT INSPECTION
+------------------------------------------------------------
+
+Before making corrections, inspect the repository and record:
+
+- Existing folder structure
+- Existing workspace packages
+- Existing dependency versions
+- Existing application entry points
+- Existing API routes
+- Existing database models
+- Existing UI screens
+- Existing Socket.io events
+- Existing background workers
+- Existing environment variables
+- Existing tests
+- Existing deployment configuration
+- Existing uncommitted changes
+
+Run the available baseline checks:
+
+npm ci
+
+npm run typecheck
+
+npm run lint
+
+npm run build
+
+Record the original results before applying fixes.
+
+Identify:
+
+- Compilation errors
+- Missing modules
+- Broken imports
+- Incorrect exports
+- Missing dependencies
+- Incorrect package references
+- Circular dependencies causing runtime failures
+- Missing environment configuration
+- Unsupported production runtime behavior
+- Server/client component boundary errors
+- Database connection failures
+- Application startup failures
+
+Correct verified problems.
+
+Do not delete the existing project and start again.
+
+------------------------------------------------------------
+TASK 2 — CREATE A COMPLETE PROJECT AUDIT REGISTER
+------------------------------------------------------------
+
+Create or reuse an audit report in the existing documentation structure.
+
+If no equivalent file exists and no filename is prescribed, use:
+
+docs/STAGE_19_FINAL_AUDIT.md
+
+Track every finding with:
+
+- Finding ID
+- Module
+- Related stage
+- Specification reference
+- File path
+- Expected functionality
+- Actual functionality
+- Problem description
+- Severity
+- Root cause
+- Implemented correction
+- Verification method
+- Verification result
+- Remaining blocker
+
+Use the following classifications:
+
+CRITICAL
+Financial corruption, inventory corruption, unauthorized disclosure, authentication bypass or major application outage.
+
+HIGH
+Broken mandatory functionality, serious business integrity issue or major security defect.
+
+MEDIUM
+Incorrect functionality with a limited impact or available workaround.
+
+LOW
+Minor visual or usability defect.
+
+Also classify implementation status:
+
+- Implemented and verified
+- Implemented but unverified
+- Partially implemented
+- Missing
+- Broken
+- Blocked by configuration
+- Approved optional capability disabled
+
+Preserve the original finding and its correction evidence.
+
+------------------------------------------------------------
+TASK 3 — FIND INCOMPLETE AND AI-GENERATED PLACEHOLDERS
+------------------------------------------------------------
+
+Search the entire application for incomplete implementation.
+
+Inspect:
+
+- TODO comments
+- FIXME comments
+- Placeholder components
+- Empty functions
+- Empty event handlers
+- Empty API handlers
+- Hardcoded demonstration users
+- Hardcoded products
+- Hardcoded order lists
+- Hardcoded dashboard statistics
+- Hardcoded revenue
+- Hardcoded courier earnings
+- Fake notifications
+- Fake chat messages
+- Random chart data
+- Simulated payment success
+- Simulated authentication
+- Temporary delivery locations
+- Fake database responses
+- Artificial success responses
+- Unimplemented buttons
+- Empty links
+- href="#"
+- Console-only button actions
+- Functions returning temporary values
+- Unimplemented API clients
+- Development-only fallbacks executing in production
+
+Distinguish legitimate test fixtures, skeleton loaders, explanatory comments and approved empty states from unfinished functionality.
+
+Replace incomplete production behavior with the actual approved implementation.
+
+Do not remove legitimate test fixtures.
+
+Do not replace real database functionality with demonstration data.
+
+------------------------------------------------------------
+TASK 4 — VERIFY EVERY FRONTEND BUTTON, LINK AND FORM
+------------------------------------------------------------
+
+Inspect all 46 approved UI identifiers.
+
+For every rendered screen, inspect all visible interactive elements.
+
+This includes:
+
+- Buttons
+- Navigation links
+- Dropdowns
+- Forms
+- Submit buttons
+- Cancel buttons
+- Save buttons
+- Edit buttons
+- Approved delete or archive actions
+- Search fields
+- Filters
+- Pagination controls
+- Dialogs
+- Confirmation actions
+- File upload controls
+- Map controls
+- Cart quantity controls
+- Authentication controls
+- Notification controls
+- Delivery actions
+- Payment actions
+- Chat input
+- Dashboard date filters
+
+For every applicable interactive element verify:
+
+1. It has an actual implementation.
+2. It performs the intended action.
+3. It navigates to the correct existing route.
+4. It calls the correct API where required.
+5. It sends the correct request data.
+6. It handles loading state.
+7. It prevents duplicate submission.
+8. It handles validation errors.
+9. It handles network errors.
+10. It displays accurate success feedback.
+11. It refreshes the correct state.
+12. It respects permissions.
+13. It works after browser refresh.
+14. It works at supported mobile widths.
+
+Fix broken, disconnected or incorrectly implemented controls.
+
+Do not remove an approved mandatory button simply because its backend integration is missing.
+
+Complete the approved integration instead.
+
+------------------------------------------------------------
+TASK 5 — VERIFY FRONTEND AND BACKEND CONNECTIVITY
+------------------------------------------------------------
+
+Trace every existing frontend API call through the complete application.
+
+Frontend component
+→ API client
+→ HTTP route
+→ Authentication
+→ Authorization
+→ Zod validation
+→ Domain service
+→ Database operation
+→ Response serialization
+→ Frontend state update
+→ Visible UI result
+
+Verify:
+
+- Correct HTTP methods.
+- Correct URL paths.
+- Correct dynamic IDs.
+- Correct request body.
+- Correct query parameters.
+- Correct authentication handling.
+- Correct response envelope.
+- Correct expected status codes.
+- Correct DTO types.
+- Correct error handling.
+- Correct loading indicators.
+- Correct state synchronization.
+
+Identify and correct:
+
+- Frontend calling nonexistent endpoints.
+- Incorrect GET, POST, PATCH or other methods.
+- Mismatched property names.
+- Incorrect response nesting.
+- Incorrect pagination handling.
+- Invalid ObjectId serialization.
+- Incorrect date conversion.
+- Incorrect currency conversion.
+- Duplicate requests.
+- Stale frontend state.
+- Missing state invalidation.
+- Incorrect API base URLs.
+- Hardcoded localhost dependencies in production.
+- Missing request credentials where required.
+- Unhandled rejected promises.
+
+Use the existing API architecture.
+
+Do not create duplicate endpoints to compensate for an incorrect frontend request.
+
+------------------------------------------------------------
+TASK 6 — VERIFY AUTHENTICATION AND AUTHORIZATION
+------------------------------------------------------------
+
+Audit Stage 03 functionality completely.
+
+Verify the actual NextAuth/Auth.js configuration.
+
+Review:
+
+- Customer registration
+- Customer login
+- Google authentication
+- Account verification
+- Password recovery
+- Password reset
+- Logout
+- Session persistence
+- Session expiration
+- Session revocation
+- Profile management
+- Staff invitation
+- Staff activation
+- Suspended account handling
+- Role-based redirects
+- Last active administrator protection
+
+Verify all three roles:
+
+customer
+admin
+delivery
+
+Confirm that:
+
+- Customers cannot access admin routes.
+- Customers cannot access delivery-only resources.
+- Delivery partners cannot access admin resources.
+- Users cannot access another customer's private resources.
+- Delivery partners can access only authorized assignments.
+- Suspended accounts cannot continue protected operations.
+- Logout removes account-specific frontend state.
+- Expired sessions receive appropriate handling.
+- Direct URL access respects authorization.
+- API routes enforce permissions independently of the UI.
+
+Test using isolated approved accounts.
+
+Fix verified authentication and authorization defects.
+
+Do not implement an additional authentication system.
+
+------------------------------------------------------------
+TASK 7 — VERIFY ALL DATABASE MODELS AND RELATIONSHIPS
+------------------------------------------------------------
+
+Audit all 23 approved collections.
+
+01. users
+02. accountlinks
+03. accounttokens
+04. usersessions
+05. categories
+06. groceryitems
+07. inventoryreservations
+08. inventorymovements
+09. storesettings
+10. orders
+11. orderstatushistories
+12. paymentattempts
+13. refunds
+14. webhookevents
+15. deliveryassignments
+16. assignmentdeclines
+17. deliveryotps
+18. chatmessages
+19. chatreadstates
+20. notifications
+21. eventoutboxes
+22. auditlogs
+23. operationjobs
+
+For each model verify:
+
+- Collection name.
+- Mongoose model name.
+- Field names.
+- Field types.
+- Required fields.
+- Nullable fields.
+- Default values.
+- Approved enum values.
+- ObjectId references.
+- Created and updated timestamps.
+- Validation.
+- Unique indexes.
+- Compound indexes.
+- Partial indexes.
+- Approved TTL behavior.
+- autoIndex: false.
+
+Verify all applicable relationships.
+
+Detect:
+
+- Incorrect ObjectId references.
+- Missing references.
+- Incorrect string/ObjectId comparisons.
+- Broken population logic.
+- Incorrect collection names.
+- Duplicate model registration.
+- Incorrect optional-field handling.
+- Invalid schema defaults.
+- Incorrect monetary field types.
+- Incorrect date field handling.
+- Missing approved indexes.
+
+Use existing migration infrastructure for required corrections.
+
+Do not delete existing data or silently perform destructive migrations.
+
+------------------------------------------------------------
+TASK 8 — VERIFY STORE SETTINGS AND BUSINESS CONFIGURATION
+------------------------------------------------------------
+
+Audit Stage 04 implementation.
+
+Verify:
+
+- Store settings singleton.
+- Store name and contact.
+- Store coordinates.
+- Store operating hours.
+- Store time zone.
+- Currency.
+- Delivery radius.
+- Temporary closure.
+- Minimum order subtotal.
+- Delivery charges.
+- Free delivery threshold.
+- Enabled payment methods.
+- Courier payout rate.
+- Approved operational settings.
+
+Confirm settings are actually used by the relevant services.
+
+Changing approved settings must affect future eligible operations.
+
+Historical data must preserve original snapshots.
+
+Verify:
+
+- Old orders retain original prices.
+- Old orders retain original delivery charges.
+- Old assignments retain original payout amounts.
+- Historical reports remain financially correct.
+- Closed-store checkout is handled correctly.
+- Outside-radius checkout is rejected.
+- Tax calculations follow the approved decision.
+
+Do not hardcode development business values as production policy.
+
+------------------------------------------------------------
+TASK 9 — VERIFY PRODUCT, CATEGORY AND INVENTORY MANAGEMENT
+------------------------------------------------------------
+
+Audit Stage 05 implementation.
+
+A. CATEGORY MANAGEMENT
+
+Verify:
+
+- Category creation.
+- Category editing.
+- Category activation.
+- Category deactivation.
+- Category ordering.
+- Approved category image handling.
+- Duplicate validation.
+- Customer-facing category visibility.
+
+B. PRODUCT MANAGEMENT
+
+Verify:
+
+- Product creation.
+- Product editing.
+- Product image upload.
+- Product activation and deactivation.
+- Product archive behavior.
+- SKU uniqueness.
+- Category assignment.
+- Product pricing.
+- Product units.
+- Product availability.
+- Customer product details.
+
+C. INVENTORY MANAGEMENT
+
+Verify:
+
+- Opening inventory.
+- Stock adjustment.
+- Inventory movement history.
+- Available inventory.
+- Reserved inventory.
+- Low-stock behavior.
+- Inventory adjustment reasons.
+- Stock validation.
+
+Required invariants:
+
+- Stock cannot become negative.
+- Reserved stock cannot exceed on-hand stock.
+- Unavailable products cannot be purchased.
+- Inactive categories affect product visibility correctly.
+- Inventory changes produce required ledger records.
+- Historical orders remain unchanged when products are edited.
+
+Test simultaneous purchase attempts against limited stock.
+
+Fix identified integrity problems.
+
+------------------------------------------------------------
+TASK 10 — VERIFY CUSTOMER SHOPPING CART
+------------------------------------------------------------
+
+Audit Stage 06 implementation.
+
+Verify:
+
+- Add to cart.
+- Remove from cart.
+- Increase quantity.
+- Decrease quantity.
+- Approved cart persistence.
+- Cart refresh behavior.
+- Cart total.
+- Cart item count.
+- Product availability validation.
+- Product quantity limits.
+- Updated pricing handling.
+- Empty cart state.
+- Navigation to checkout.
+
+Verify that:
+
+- Cart manipulation cannot determine final server pricing.
+- Old cart prices trigger applicable requote behavior.
+- Inactive products cannot complete checkout.
+- Cart quantity cannot exceed approved limits.
+- Browser refresh preserves permitted cart state.
+- Account switching respects the approved cart behavior.
+- Currency calculations remain integer paise.
+- Successful checkout clears the applicable cart state correctly.
+
+Do not introduce a new cart database collection.
+
+Preserve the original approved cart architecture.
+
+------------------------------------------------------------
+TASK 11 — VERIFY CHECKOUT AND ORDER CREATION
+------------------------------------------------------------
+
+Audit Stage 07 implementation.
+
+Verify:
+
+- Customer address selection.
+- Existing address management.
+- Delivery map location.
+- Latitude and longitude handling.
+- Delivery radius.
+- Store availability.
+- Minimum order subtotal.
+- Delivery fee calculation.
+- Free delivery calculation.
+- Authoritative quote.
+- Quote validity.
+- Checkout validation.
+- COD selection.
+- Order creation.
+- Inventory reservation.
+- Order confirmation.
+- Order summary.
+- Customer order history.
+
+Inspect the full transaction.
+
+Ensure:
+
+- No partial order creation.
+- No partial multi-product reservation.
+- No overselling.
+- No duplicate order creation.
+- No incorrect price calculation.
+- No unauthorized product price input.
+- No stock release through TTL.
+- Correct customer ownership.
+- Correct order snapshots.
+- Correct status history.
+- Correct notifications.
+- Correct outbox persistence.
+
+Test:
+
+- Double-clicking Place Order.
+- Refreshing during checkout.
+- Insufficient inventory.
+- Product deactivation during checkout.
+- Changed price.
+- Store closure.
+- Outside delivery radius.
+- Expired quote.
+- Temporary network loss.
+
+Correct verified defects.
+
+------------------------------------------------------------
+TASK 12 — VERIFY STRIPE PAYMENT AND REFUND WORKFLOWS
+------------------------------------------------------------
+
+Audit Stage 08 implementation.
+
+Use Stripe test mode and existing deterministic provider fixtures.
+
+Verify:
+
+- Online payment creation.
+- Checkout Session creation.
+- Correct order-payment relationship.
+- Payment redirect.
+- Payment cancellation.
+- Payment failure.
+- Payment retry.
+- Payment expiration.
+- Signed webhook processing.
+- Webhook deduplication.
+- Durable webhook receipt.
+- Payment reconciliation.
+- Late payment handling.
+- Excess payment handling.
+- Refund initiation.
+- Refund processing.
+- Refund retries.
+- Refund reconciliation.
+- Refund reporting.
+
+Ensure:
+
+- Browser redirects cannot independently confirm payment.
+- Payment amount matches authoritative order records.
+- Payment currency is correct.
+- Duplicate provider events cannot duplicate financial effects.
+- Original provider operation keys remain stable.
+- Unknown provider outcomes are reconciled.
+- Refund processing cannot create duplicate refunds.
+- Approved full-refund rules remain intact.
+- COD and Stripe payment workflows remain separate.
+- Payment status and order status remain consistent.
+
+Never perform live charges or live refunds.
+
+Do not mark provider-dependent tests as successful if sandbox credentials are unavailable.
+
+------------------------------------------------------------
+TASK 13 — VERIFY ORDER MANAGEMENT AND FULFILLMENT
+------------------------------------------------------------
+
+Audit Stage 09 implementation.
+
+Verify customer functionality:
+
+- Order listing.
+- Order details.
+- Historical receipt.
+- Payment status.
+- Order status history.
+- Approved cancellation.
+- Refund status.
+- Delivery tracking navigation.
+- Chat navigation.
+- OTP access.
+
+Verify admin functionality:
+
+- Order list.
+- Order search.
+- Order filtering.
+- Order detail.
+- Order confirmation.
+- Order preparation.
+- Ready-for-pickup transition.
+- Approved cancellation.
+- Dispatch actions.
+- Financial recovery links.
+
+Verify all state transitions against the approved lifecycle.
+
+Invalid transitions must be rejected on the server.
+
+Check:
+
+- Concurrent state updates.
+- Stale expectedVersion.
+- Duplicate commands.
+- Terminal order protection.
+- Historical status consistency.
+- Accurate timestamps.
+- Required audit records.
+- Required notifications.
+
+Do not add arbitrary order status mutation endpoints.
+
+------------------------------------------------------------
+TASK 14 — VERIFY SOCKET.IO AND REALTIME FUNCTIONALITY
+------------------------------------------------------------
+
+Audit Stage 10 implementation.
+
+Compare the actual Socket.io server and client with all 15 approved events.
+
+Verify:
+
+- Correct connection URL.
+- Correct authentication.
+- Correct event names.
+- Correct room names.
+- Correct payload types.
+- Correct Socket.io acknowledgments.
+- Correct event direction.
+- Correct recipient authorization.
+- Correct token expiration.
+- Session revocation.
+- Reconnect recovery.
+- Duplicate event protection.
+- Listener cleanup.
+- REST fallback behavior.
+
+Identify and fix:
+
+- Duplicate socket connections.
+- Multiple event subscriptions.
+- Listeners remaining after logout.
+- Stale frontend state.
+- Missing event listeners.
+- Mismatched event names.
+- Event payload mismatches.
+- Incorrect room membership.
+- Missing reconnection synchronization.
+- Incorrect production URL configuration.
+
+Verify that one disconnected client cannot interrupt committed business operations.
+
+Preserve the durable event outbox.
+
+------------------------------------------------------------
+TASK 15 — VERIFY DELIVERY ASSIGNMENT AND DISPATCH
+------------------------------------------------------------
+
+Audit Stage 11 implementation.
+
+Verify:
+
+- Delivery partner availability.
+- Eligible delivery partner selection.
+- Open delivery offers.
+- Dispatch queue.
+- Offer notification.
+- Offer acceptance.
+- Offer decline.
+- Offer expiration.
+- Offer redispatch.
+- Assignment revocation.
+- Assignment replacement.
+- Assignment history.
+- Delivery partner active-trip lock.
+- Immutable payout snapshot.
+
+Test:
+
+1. Two delivery partners claiming the same offer simultaneously.
+2. One delivery partner claiming two offers simultaneously.
+3. Expired offer acceptance.
+4. Revoked assignment access.
+5. Offline delivery partner eligibility.
+6. Suspended delivery partner eligibility.
+7. Reassignment after decline.
+8. Reassignment after expiration.
+
+Expected:
+
+- One authorized successful claimant.
+- No duplicate active assignment.
+- No duplicate active courier trip.
+- No invalid payout.
+- No unauthorized order address disclosure.
+- Correct order status.
+- Correct delivery partner state.
+
+------------------------------------------------------------
+TASK 16 — VERIFY LIVE GPS AND DELIVERY LIFECYCLE
+------------------------------------------------------------
+
+Audit Stage 12 implementation.
+
+Verify:
+
+- Pickup action.
+- Start delivery action.
+- Foreground location permission.
+- GPS location transmission.
+- Location validation.
+- Customer tracking map.
+- Courier marker.
+- Approved textual location information.
+- Location update sequencing.
+- Stale location status.
+- Reconnection.
+- Tracking termination.
+- Delivery failure reporting.
+- Physical custody resolution.
+- Approved inventory disposition.
+
+Test:
+
+- Customer refresh during active delivery.
+- Courier refresh during active delivery.
+- Temporary internet loss.
+- GPS permission denied.
+- Invalid GPS values.
+- Stale location.
+- Duplicate location updates.
+- Previous assignment location submission.
+- Unauthorized customer tracking.
+- Tracking after completion.
+
+Ensure Leaflet renders without:
+
+- Hydration errors.
+- window is not defined errors.
+- document is not defined errors.
+- Duplicate map initialization.
+- Missing marker dependencies.
+
+Preserve the approved foreground tracking limitations.
+
+Do not implement unsupported continuous background GPS tracking.
+
+------------------------------------------------------------
+TASK 17 — VERIFY CUSTOMER AND DELIVERY PARTNER CHAT
+------------------------------------------------------------
+
+Audit Stage 13 implementation.
+
+Verify:
+
+- Correct assignment-scoped chat access.
+- Message sending.
+- Message receiving.
+- Message persistence.
+- Message acknowledgment.
+- Message timestamps.
+- Message ordering.
+- Read-state updates.
+- Chat history.
+- Pagination.
+- Duplicate message prevention.
+- Reconnect synchronization.
+- Pending message handling.
+- Approved chat closure behavior.
+
+Test:
+
+- Customer sends a message.
+- Delivery partner replies.
+- Customer refreshes.
+- Delivery partner refreshes.
+- Connection drops.
+- Same message is retried.
+- Assignment is revoked.
+- Assignment is replaced.
+- Delivery is completed.
+
+Expected:
+
+- No duplicate persisted messages.
+- Correct message ownership.
+- No unauthorized access.
+- Former courier permissions removed.
+- Approved chat history remains accessible only according to the contracts.
+- Private chat content is excluded from operational logs and audit snapshots.
+
+------------------------------------------------------------
+TASK 18 — VERIFY DELIVERY OTP AND COMPLETION
+------------------------------------------------------------
+
+Audit Stage 14 implementation.
+
+Verify:
+
+- Approved OTP generation.
+- Secure OTP storage.
+- Authorized customer OTP retrieval.
+- OTP display.
+- OTP regeneration.
+- Regeneration cooldown.
+- Wrong OTP handling.
+- Attempt limits.
+- OTP expiration.
+- OTP invalidation.
+- OTP replay protection.
+- Delivery partner verification.
+- COD collection confirmation.
+- Delivery completion.
+- Courier assignment completion.
+- Payout earning.
+- Courier availability restoration.
+
+Required completion invariants:
+
+- Exactly one successful handover.
+- Exactly one applicable COD settlement.
+- Exactly one earned payout.
+- Correct terminal order state.
+- Correct completed assignment state.
+- Correct customer notification.
+- Correct delivery partner notification.
+- Correct order history.
+- Correct audit evidence.
+- Tracking is terminated.
+- Chat follows approved closure policy.
+
+Ensure:
+
+- No manual administrator OTP bypass.
+- No delivery partner OTP retrieval.
+- No OTP in logs.
+- No OTP in general notifications.
+- No OTP in unauthorized Socket.io payloads.
+
+------------------------------------------------------------
+TASK 19 — VERIFY NOTIFICATIONS AND DASHBOARDS
+------------------------------------------------------------
+
+Audit Stage 15 implementation.
+
+A. NOTIFICATIONS
+
+Verify:
+
+- Notification creation.
+- Correct recipient.
+- Persistent notification history.
+- Unread notification count.
+- Notification badge.
+- Mark as read.
+- Repeated mark-as-read requests.
+- Notification filtering.
+- Pagination.
+- Safe resource links.
+- Realtime delivery.
+- Reconnect recovery.
+- Deduplication.
+
+B. ADMIN DASHBOARD
+
+Verify actual database calculations for:
+
+- Order counts by status.
+- Completed gross sales.
+- Online receipts.
+- COD collected.
+- Confirmed refunds.
+- Net receipts.
+- Courier earned payout.
+- Low-stock count.
+- Pending dispatch.
+- Active delivery partners.
+- Daily reporting.
+- Weekly presentation.
+- Date filtering.
+
+C. DELIVERY EARNINGS
+
+Verify:
+
+- Today's completed deliveries.
+- Today's earnings.
+- Historical earnings.
+- Daily earnings chart.
+- Completed assignment history.
+- Date filters.
+- Historical payout snapshots.
+- Currency formatting.
+- Correct courier ownership.
+
+Reconcile financial dashboards against actual isolated ledger fixtures.
+
+Ensure:
+
+Completed gross sales:
+Eligible Delivered order pricing.totalMinor.
+
+Online receipts:
+Verified paid Stripe payment settledAmountMinor.
+
+COD collections:
+Confirmed COD settledAmountMinor.
+
+Refunds:
+Confirmed Refunded amountMinor.
+
+Net receipts:
+Online receipts + COD collections - confirmed refunds.
+
+Courier earnings:
+Completed assignment payoutMinor.
+
+Never calculate historical earnings using current payout rates.
+
+Never count unpaid or cancelled orders as completed gross sales.
+
+Never represent earnings as completed bank transfers.
+
+------------------------------------------------------------
+TASK 20 — VERIFY AUDIT, RECOVERY AND WORKERS
+------------------------------------------------------------
+
+Audit Stage 16 implementation.
+
+Verify:
+
+- Privileged action audit creation.
+- Audit actor identity.
+- Safe before and after snapshots.
+- Audit reason.
+- Correlation ID.
+- Audit filtering.
+- Audit pagination.
+- Append-only behavior.
+- Recovery dashboard.
+- Recovery queue filtering.
+- Approved retry actions.
+- Retry authorization.
+- Required retry reasons.
+- Idempotent recovery.
+- Lease protection.
+- Worker restart recovery.
+- Failed job visibility.
+- Dead-letter processing.
+- Webhook recovery.
+- Outbox recovery.
+- Payment reconciliation.
+- Refund reconciliation.
+- Media cleanup.
+- Retention safety.
+
+Test interruption and recovery using isolated infrastructure.
+
+Verify:
+
+- No duplicate financial effects.
+- No repeated inventory release.
+- No duplicate delivery assignment.
+- No accidental deletion of historical assets.
+- No unauthorized recovery action.
+- No unrestricted database status editing.
+- No sensitive worker payload exposure.
+
+------------------------------------------------------------
+TASK 21 — VERIFY ALL 83 API CONTRACTS
+------------------------------------------------------------
+
+Create or update a complete API verification table.
+
+For API-001 through API-083, record:
+
+- API ID
+- Expected method
+- Expected route
+- Actual route
+- Actual implementation file
+- Required role
+- Validation schema
+- Request schema
+- Response schema
+- Connected frontend component
+- Automated test reference
+- Current verification status
+- Defect reference
+
+Check every applicable endpoint for:
+
+- Missing handler.
+- Incorrect path.
+- Incorrect HTTP method.
+- Incorrect role.
+- Missing ownership restriction.
+- Missing request validation.
+- Incorrect response envelope.
+- Missing expected error response.
+- Incorrect status code.
+- Missing pagination.
+- Missing idempotency.
+- Missing optimistic concurrency.
+- Incorrect database operations.
+- Missing required audit evidence.
+
+Preserve API-006 native authentication routing behavior.
+
+Preserve API-040 raw Stripe webhook behavior.
+
+Preserve API-083 as optional according to existing decisions.
+
+Do not create unnecessary endpoints to artificially satisfy the identifier count.
+
+------------------------------------------------------------
+TASK 22 — VERIFY ALL 46 UI IDENTIFIERS
+------------------------------------------------------------
+
+Audit the complete UXD screen register.
+
+Shared and account screens:
+
+A01 through A09
+Total: 9
+
+Customer screens:
+
+C01 through C12
+Total: 12
+
+Admin screens:
+
+M01 through M18
+Total: 18
+
+Delivery partner screens:
+
+D01 through D07
+Total: 7
+
+Overall total: 46
+
+For each screen verify:
+
+- Actual route or approved presentation.
+- Existing implementation file.
+- Required role.
+- Navigation accessibility.
+- Correct connected API.
+- Correct database-backed information.
+- All approved actions.
+- Form validation.
+- Loading state.
+- Empty state.
+- Error state.
+- Responsive layout.
+- Keyboard accessibility.
+- Correct currency display.
+- Correct timestamps.
+- Browser refresh.
+- Browser Back.
+- Slow network behavior.
+
+Identify orphaned pages and missing navigation connections.
+
+Repair approved navigation.
+
+Do not invent unrelated pages.
+
+------------------------------------------------------------
+TASK 23 — VERIFY RESPONSIVE UI AND USER EXPERIENCE
+------------------------------------------------------------
+
+Inspect the application at:
+
+320px
+375px
+640px
+1024px
+1440px
+
+Check:
+
+- Navigation.
+- Header.
+- Sidebar.
+- Product cards.
+- Product details.
+- Cart.
+- Checkout.
+- Address forms.
+- Maps.
+- Order lists.
+- Order details.
+- Data tables.
+- Admin forms.
+- Charts.
+- Notifications.
+- Delivery offer cards.
+- Chat.
+- OTP forms.
+- Confirmation dialogs.
+- Login and registration screens.
+
+Correct verified issues involving:
+
+- Horizontal overflow.
+- Overlapping elements.
+- Unreadable text.
+- Inaccessible buttons.
+- Incorrect spacing.
+- Broken mobile navigation.
+- Clipped modal content.
+- Broken table layout.
+- Incorrect map dimensions.
+- Chart overflow.
+- Inconsistent loading states.
+- Missing error messages.
+- Unusable keyboard navigation.
+
+Preserve the approved UXD design language.
+
+Do not completely redesign working pages.
+
+Verify physical Android Chrome and iOS Safari where available.
+
+Clearly distinguish browser emulation from real device testing.
+
+------------------------------------------------------------
+TASK 24 — VERIFY ENVIRONMENT VARIABLES AND EXTERNAL SERVICES
+------------------------------------------------------------
+
+Audit every environment variable reference.
+
+Compare:
+
+- Existing .env.example
+- Existing environment validation
+- Actual application references
+- Stage 18 environment documentation
+
+Verify the actual required configuration for:
+
+1. MongoDB Atlas
+2. NextAuth/Auth.js
+3. Google OAuth
+4. Stripe
+5. Stripe webhook
+6. Cloudinary
+7. Socket.io
+8. Delivery OTP encryption
+9. Approved email verification provider
+10. Approved SMS provider where applicable
+11. Map tile provider
+12. Background workers
+13. Monitoring
+
+Identify:
+
+- Missing environment variables.
+- Incorrect names.
+- Duplicate aliases.
+- Invalid configuration.
+- Variables referenced but undocumented.
+- Variables documented but unused.
+- Incorrect client/server scope.
+- Hardcoded local URLs.
+- Incorrect production callback configuration.
+
+Create a final environment status table:
+
+Variable name
+Purpose
+Required by
+Public or secret
+Required or optional
+Configured or missing
+Where to obtain it
+Verification status
+
+Never print actual secret values.
+
+For each missing external credential, clearly explain the exact manual action required.
+
+Do not conceal missing integrations behind fake successful responses.
+
+------------------------------------------------------------
+TASK 25 — VERIFY APPLICATION STARTUP AND RUNTIME ERRORS
+------------------------------------------------------------
+
+Start the application using existing project scripts.
+
+Inspect:
+
+- Terminal errors.
+- Browser console errors.
+- Browser network failures.
+- Unhandled promise rejections.
+- React hydration errors.
+- Server/client rendering problems.
+- Next.js dynamic route errors.
+- MongoDB connection problems.
+- Mongoose model registration errors.
+- Socket.io connection problems.
+- Authentication callback failures.
+- Environment variable errors.
+- Image loading failures.
+- Leaflet loading failures.
+- Recharts rendering failures.
+- Worker startup failures.
+
+Review application behavior during:
+
+- Initial page load.
+- Login.
+- Logout.
+- Navigation.
+- Refresh.
+- Back navigation.
+- Form submission.
+- API failure.
+- Internet reconnection.
+- Session expiration.
+
+Fix verified runtime errors.
+
+Do not suppress error messages without resolving their underlying cause.
+
+------------------------------------------------------------
+TASK 26 — VERIFY PERFORMANCE AND CODE QUALITY
+------------------------------------------------------------
+
+Inspect the actual implementation for:
+
+- Unnecessary API calls.
+- Duplicate database queries.
+- N+1 queries.
+- Unbounded database queries.
+- Unbounded list responses.
+- Missing approved indexes.
+- Excessive component rendering.
+- Incorrect React effect dependencies.
+- Repeated Socket.io listeners.
+- Timers without cleanup.
+- Unnecessary polling.
+- Worker resource leaks.
+- Database connection leaks.
+- Excessive response payloads.
+- Incorrect caching.
+
+Correct verified problems while preserving approved functionality.
+
+Use existing shared utilities and components.
+
+Avoid unrelated refactoring.
+
+Verify applicable performance targets:
+
+- Storefront p75 FCP ≤ 2 seconds.
+- Warm catalog p95 ≤ 200 milliseconds.
+- Connected realtime p95 latency ≤ 500 milliseconds.
+
+Use the approved test profile and isolated environment.
+
+Do not report performance targets as achieved without actual measurements.
+
+------------------------------------------------------------
+TASK 27 — VERIFY SECURITY AND PRIVACY
+------------------------------------------------------------
+
+Perform the approved defensive security checks from TQS §28.
+
+Review:
+
+- Authentication enforcement.
+- Server-side authorization.
+- Account ownership.
+- Session revocation.
+- Cookie configuration.
+- Request validation.
+- Approved origin handling.
+- Rate-limit configuration.
+- Safe user-generated text rendering.
+- Payment webhook validation.
+- Payment idempotency.
+- OTP protection.
+- Media upload validation.
+- Notification privacy.
+- Chat privacy.
+- Location privacy.
+- Secret handling.
+- Log redaction.
+
+Use controlled test fixtures and existing defensive tests.
+
+Verify private information remains restricted to approved recipients.
+
+Correct identified security defects within the existing architecture.
+
+Never expose actual secrets in findings.
+
+Never weaken security controls to make a workflow pass.
+
+------------------------------------------------------------
+TASK 28 — EXECUTE COMPLETE CUSTOMER-TO-DELIVERY WORKFLOW
+------------------------------------------------------------
+
+This is a mandatory integrated verification requirement.
+
+Use independent authenticated test accounts:
+
+Customer C1
+Customer C2
+Admin A1
+Delivery Partner D1
+Delivery Partner D2
+
+Use isolated development or staging data.
+
+PHASE 1 — ADMIN SETUP
+
+1. Login as Admin.
+2. Configure approved store settings.
+3. Create a category.
+4. Upload a product image.
+5. Create a product.
+6. Add approved opening inventory.
+7. Confirm product visibility.
+
+PHASE 2 — CUSTOMER SHOPPING
+
+1. Login as Customer C1.
+2. Browse categories.
+3. Search the product.
+4. Open product details.
+5. Add product to cart.
+6. Change quantity.
+7. Refresh browser.
+8. Verify cart state.
+9. Proceed to checkout.
+
+PHASE 3 — ORDER CREATION
+
+1. Select delivery address.
+2. Select map location.
+3. Validate delivery serviceability.
+4. Retrieve authoritative quote.
+5. Choose COD.
+6. Place order.
+7. Verify order confirmation.
+8. Verify order history.
+9. Verify stock reservation.
+10. Verify applicable notification.
+
+PHASE 4 — ADMIN ORDER MANAGEMENT
+
+1. Open admin order management.
+2. Find the newly created order.
+3. Open order details.
+4. Confirm the order through approved lifecycle.
+5. Start preparation.
+6. Mark ready for pickup.
+7. Create the approved delivery offer.
+
+PHASE 5 — DELIVERY ASSIGNMENT
+
+1. Login as Delivery Partner D1.
+2. Login separately as Delivery Partner D2.
+3. Enable applicable availability.
+4. Verify eligible offer visibility.
+5. Attempt simultaneous claim.
+6. Confirm exactly one successful claimant.
+7. Verify unsuccessful claimant restrictions.
+
+PHASE 6 — PICKUP AND LIVE TRACKING
+
+1. Confirm authorized pickup.
+2. Start delivery.
+3. Allow foreground GPS.
+4. Open customer tracking.
+5. Confirm location updates.
+6. Refresh customer tracking.
+7. Verify reconnection.
+8. Verify unauthorized customer restrictions.
+
+PHASE 7 — CHAT
+
+1. Send customer message.
+2. Receive as assigned delivery partner.
+3. Send delivery partner reply.
+4. Verify message persistence.
+5. Refresh both sessions.
+6. Confirm history recovery.
+7. Verify unauthorized access is denied.
+
+PHASE 8 — OTP AND DELIVERY
+
+1. Retrieve delivery OTP as authorized customer.
+2. Enter an incorrect OTP once.
+3. Verify rejection.
+4. Enter valid OTP.
+5. Complete approved delivery handover.
+6. Verify COD collection.
+7. Verify Delivered status.
+8. Verify completed assignment.
+9. Verify earned payout.
+10. Verify active trip lock release.
+11. Verify tracking termination.
+12. Verify chat closure behavior.
+
+PHASE 9 — REPORTING
+
+1. Open delivery partner earnings.
+2. Verify completed count.
+3. Verify earned payout.
+4. Open admin dashboard.
+5. Verify gross sales.
+6. Verify COD collection.
+7. Verify net receipts.
+8. Verify inventory.
+9. Verify notification history.
+10. Verify applicable audit records.
+
+PHASE 10 — ONLINE PAYMENT
+
+Repeat an independent order using Stripe test mode.
+
+Verify:
+
+- Payment completion.
+- Webhook verification.
+- Correct payment status.
+- Inventory reconciliation.
+- Order fulfillment.
+- Applicable cancellation.
+- Approved refund.
+- Financial reporting.
+
+PHASE 11 — FAILURE RECOVERY
+
+Using approved isolated test fixtures verify:
+
+- Failed payment recovery.
+- Failed refund recovery.
+- Expired reservation handling.
+- Expired delivery offer.
+- Failed delivery custody resolution.
+- Outbox interruption.
+- Worker restart.
+- Authorized recovery.
+
+For every observed failure:
+
+1. Record the defect.
+2. Locate the root cause.
+3. Fix the implementation.
+4. Add or update the regression test.
+5. Repeat the failed workflow.
+6. Verify related functionality remains unaffected.
+
+------------------------------------------------------------
+TASK 29 — REMOVE UNNECESSARY DEVELOPMENT ARTIFACTS
+------------------------------------------------------------
+
+Inspect the project for:
+
+- Unused imports.
+- Unreachable code.
+- Obsolete duplicate implementations.
+- Unused development fallback data.
+- Temporary debugging logs.
+- Temporary browser alerts.
+- Old hardcoded configuration.
+- Invalid comments claiming completed functionality.
+- Unused assets with proven absence of references.
+- Unnecessary duplicated utilities.
+
+Remove only verified unnecessary artifacts.
+
+Preserve:
+
+- Existing tests.
+- Approved seed data.
+- Test fixtures.
+- Required migration history.
+- Historical database information.
+- Operational logs required by specifications.
+- Existing user changes.
+- Approved compatibility code.
+
+Do not perform a destructive repository cleanup.
+
+------------------------------------------------------------
+TASK 30 — FINAL REGRESSION AND DEFECT CLOSURE
+------------------------------------------------------------
+
+After implementing corrections, rerun all applicable tests.
+
+Verify previously passing functionality remains operational.
+
+For every corrected defect record:
+
+- Original failing behavior.
+- Corrected files.
+- Implemented fix.
+- Regression test.
+- Actual retest result.
+
+Do not mark a defect as closed if its verification remains blocked.
+
+Update Stage 17 release evidence when the source code changes invalidate previous test results.
+
+Update Stage 18 deployment documentation if the actual build, runtime or environment configuration changes.
+
+============================================================
+4. Verification Checklist (Before Moving On):
+============================================================
+
+Run all applicable commands from the monorepo root.
+
+A. DEPENDENCY INSTALLATION
+
+npm ci
+
+B. TYPESCRIPT
+
+npm run typecheck
+
+C. ESLINT
+
+npm run lint
+
+D. DATABASE VERIFICATION
+
+Use only the isolated development or test database.
+
+npm run db:migrate -- --plan
+
+npm run db:migrate -- --apply
+
+npm run db:verify
+
+E. UNIT TESTS
+
+npm run test:unit
+
+F. INTEGRATION TESTS
+
+npm run test:integration
+
+G. PRODUCTION BUILD
+
+npm run build
+
+npm run build --workspace=apps/web
+
+npm run build --workspace=apps/realtime
+
+H. SECURITY CHECK
+
+npm run security:scan
+
+I. DEVELOPMENT RUNTIME
+
+Terminal 1:
+
+npm run dev:web
+
+Terminal 2:
+
+npm run dev:realtime
+
+J. END-TO-END TESTS
+
+npm run test:e2e
+
+K. COMPILED REALTIME SERVICE
+
+After stopping the realtime development process:
+
+npm run start --workspace=apps/realtime
+
+L. HEALTH CHECKS
+
+For Windows PowerShell, using the actual configured local port:
+
+$AppUrl = "http://localhost:3000"
+
+Invoke-RestMethod -Uri "$AppUrl/api/health/live" -Method Get
+
+Invoke-RestMethod -Uri "$AppUrl/api/health/ready" -Method Get
+
+Expected liveness data:
+
+{
+  "status": "ok"
+}
+
+Expected readiness data:
+
+{
+  "status": "ready"
+}
+
+Inspect existing package.json scripts before execution.
+
+If an approved script is genuinely missing, implement it through existing approved project tooling.
+
+If an external dependency or unavailable environment prevents execution, report the exact blocker.
+
+Do not report unavailable commands as successful.
+
+M. FINAL PROJECT VERIFICATION MATRIX
+
+ARCHITECTURE
+
+[ ] Approved monorepo structure preserved.
+[ ] Approved dependency versions preserved.
+[ ] No broken imports.
+[ ] No missing mandatory files.
+[ ] No incomplete production placeholders.
+[ ] No unauthorized architecture changes.
+
+FRONTEND
+
+[ ] All 46 UI identifiers accounted for.
+[ ] All mandatory buttons work.
+[ ] All mandatory forms work.
+[ ] All navigation links work.
+[ ] No disconnected mandatory screens.
+[ ] Loading states work.
+[ ] Empty states work.
+[ ] Error states work.
+[ ] Mobile layouts work.
+[ ] Browser refresh works.
+[ ] No unhandled browser errors.
+
+BACKEND
+
+[ ] All 83 ASD identifiers accounted for.
+[ ] Applicable endpoints work.
+[ ] Request validation works.
+[ ] Response contracts match.
+[ ] Role authorization works.
+[ ] Ownership enforcement works.
+[ ] Correct error handling works.
+[ ] Idempotency works.
+[ ] Transaction protection works.
+
+DATABASE
+
+[ ] All 23 collections verified.
+[ ] All required indexes verified.
+[ ] ObjectId relationships verified.
+[ ] Database connection works.
+[ ] Transactions work.
+[ ] Inventory integrity verified.
+[ ] Financial integrity verified.
+[ ] No unintended data deletion.
+
+AUTHENTICATION
+
+[ ] Customer registration works.
+[ ] Login works.
+[ ] Approved Google login works.
+[ ] Verification works.
+[ ] Password recovery works.
+[ ] Logout works.
+[ ] Session revocation works.
+[ ] Admin authorization works.
+[ ] Delivery authorization works.
+
+COMMERCE
+
+[ ] Product management works.
+[ ] Category management works.
+[ ] Inventory management works.
+[ ] Cart works.
+[ ] Checkout works.
+[ ] COD works.
+[ ] Stripe test payments work.
+[ ] Refunds work.
+[ ] Order management works.
+
+REALTIME AND DELIVERY
+
+[ ] All 15 Socket.io events accounted for.
+[ ] Delivery offers work.
+[ ] Concurrent claims are protected.
+[ ] Pickup works.
+[ ] Live foreground tracking works.
+[ ] Chat works.
+[ ] OTP verification works.
+[ ] Delivery completion works.
+[ ] Courier earnings work.
+[ ] Notifications work.
+
+ADMINISTRATION
+
+[ ] Dashboard totals reconcile.
+[ ] Store settings work.
+[ ] Account management works.
+[ ] Audit history works.
+[ ] Recovery queue works.
+[ ] Worker retries work.
+[ ] Dead-letter processing works.
+
+QUALITY
+
+[ ] TypeScript passes.
+[ ] Lint passes.
+[ ] Production build passes.
+[ ] Unit tests pass.
+[ ] Integration tests pass.
+[ ] Applicable browser tests pass.
+[ ] Applicable security checks pass.
+[ ] All AC-01 through AC-12 scenarios pass.
+[ ] No unresolved critical or high security/integrity defect.
+
+DEPLOYMENT READINESS
+
+[ ] Environment variables documented.
+[ ] Vercel compatibility verified.
+[ ] Persistent realtime compatibility verified.
+[ ] MongoDB Atlas configuration documented.
+[ ] Provider configuration documented.
+[ ] Deployment documentation matches current code.
+[ ] Required manual actions identified.
+[ ] Actual deployment status recorded.
+
+============================================================
+5. `PROJECT_MEMORY.md` Update Instruction:
+============================================================
+
+Update PROJECT_MEMORY.md after completing the audit.
+
+Preserve all previous implementation history.
+
+A. ARCHITECTURE & CONVENTIONS
+
+Record:
+
+- Actual verified architecture.
+- Actual dependency versions.
+- Actual project folder structure.
+- Existing approved conventions.
+- Corrections made during Stage 19.
+- Remaining unresolved architecture decisions.
+
+B. FILE REGISTRY
+
+Register every created or modified file.
+
+For each file provide:
+
+- Exact relative file path.
+- Created or modified.
+- One-line responsibility.
+- Related defect or requirement where applicable.
+
+C. DATABASE REGISTRY
+
+Update the actual status of:
+
+- All 23 collections.
+- All ObjectId relationships.
+- All required indexes.
+- Migration requirements.
+- Corrected schema issues.
+- Transaction verification.
+- Remaining database blockers.
+
+D. API AND REALTIME REGISTRY
+
+Record:
+
+- All 83 ASD identifiers.
+- Actual HTTP methods and routes.
+- Verified endpoint status.
+- Corrected endpoint mismatches.
+- Connected frontend functionality.
+- All 15 approved Socket.io events.
+- Corrected realtime defects.
+- Existing required environment variable names.
+
+Never record actual secret values.
+
+E. UI REGISTRY
+
+Record all 46 approved UI identifiers.
+
+Include:
+
+- Screen identifier.
+- Existing route.
+- Implementation file.
+- Connected APIs.
+- Current verification status.
+- Corrected UI defects.
+- Remaining configuration or verification requirements.
+
+F. DEFECT REGISTER
+
+Record:
+
+- Total findings.
+- Critical findings.
+- High findings.
+- Medium findings.
+- Low findings.
+- Fixed defects.
+- Verified fixes.
+- Remaining defects.
+- Blocked verification.
+- Known limitations.
+
+Include the Stage 19 audit report location.
+
+G. TEST AND VERIFICATION REGISTRY
+
+Record actual execution results for:
+
+- Dependency installation
+- TypeScript
+- ESLint
+- Database migration
+- Database verification
+- Unit tests
+- Integration tests
+- Browser tests
+- Security checks
+- Web build
+- Realtime build
+- Local startup
+- Health endpoints
+- Provider integration
+- End-to-end workflows
+
+Use these statuses accurately:
+
+PASS
+FAIL
+BLOCKED
+NOT RUN
+
+H. FINAL PROGRESS TRACKER
+
+Preserve the actual completion status of Stages 00–18.
+
+Add:
+
+Stage 19 — Owner-Authorized Final Project Audit and Bug Fixing
+
+Record one accurate status:
+
+COMPLETED — ALL REQUIRED LOCAL AND INTEGRATED CHECKS VERIFIED
+
+or:
+
+CORRECTIONS IMPLEMENTED — EXTERNAL VERIFICATION PENDING
+
+or:
+
+PARTIALLY COMPLETED — REMAINING DEFECTS DOCUMENTED
+
+or:
+
+BLOCKED — REQUIRED DEPENDENCIES UNAVAILABLE
+
+Do not mark production deployment or G5 approval complete unless genuine deployment and approval evidence exists.
+
+============================================================
+FINAL RESPONSE — MANDATORY PROJECT COMPLETION REPORT
+============================================================
+
+After completing the audit, provide the following report in simple, beginner-friendly English.
+
+1. OVERALL PROJECT STATUS
+
+Explain the actual current condition of QuickCart.
+
+Clearly state whether:
+
+- The application can run locally.
+- The frontend is connected to the backend.
+- The backend is connected to MongoDB.
+- Authentication is operational.
+- Payment integration is operational.
+- Realtime functionality is operational.
+- Delivery functionality is operational.
+- The application is ready for staging.
+- The application is ready for production approval.
+
+2. STAGE-WISE COMPLETION REPORT
+
+Provide a table containing:
+
+Stage Number
+Stage Name
+Implementation Status
+Problems Found
+Problems Fixed
+Remaining Work
+
+Include Stage 00 through Stage 19.
+
+3. FEATURE COMPLETION REPORT
+
+Provide a table containing:
+
+Feature
+Frontend Status
+Backend Status
+Database Status
+Integration Status
+Testing Status
+Remaining Issue
+
+Include every approved major module.
+
+4. VERIFIED COVERAGE REPORT
+
+Provide actual counts:
+
+API identifiers accounted for: __ / 83
+
+Applicable APIs tested: __ / __
+
+UI identifiers accounted for: __ / 46
+
+UI identifiers tested: __ / 46
+
+Database collections verified: __ / 23
+
+Socket.io events verified: __ / 15
+
+Acceptance scenarios passed: __ / 12
+
+Critical defects remaining: __
+
+High defects remaining: __
+
+Medium defects remaining: __
+
+Low defects remaining: __
+
+Do not invent percentages or counts.
+
+5. BUGS FOUND AND FIXED
+
+Provide a table containing:
+
+Bug ID
+Module
+Problem
+Severity
+Affected File
+Correction
+Retest Result
+
+6. REMAINING PROBLEMS
+
+List every unresolved issue.
+
+For each explain:
+
+- What is wrong?
+- Which file or service is affected?
+- Why is it unresolved?
+- What is required to resolve it?
+- Does it block local usage?
+- Does it block production release?
+
+7. FILES CREATED AND MODIFIED
+
+List every created and modified file with a short explanation.
+
+8. ACTUAL TERMINAL COMMAND RESULTS
+
+Provide the actual result of each executed command.
+
+Do not display simulated terminal output.
+
+9. EXTERNAL SERVICES STATUS
+
+Provide a table containing:
+
+Service
+Implemented
+Configured
+Connected
+Tested
+Manual Action Required
+
+Include:
+
+- MongoDB Atlas
+- NextAuth/Auth.js
+- Google OAuth
+- Stripe
+- Stripe webhook
+- Cloudinary
+- Socket.io
+- Account verification provider
+- Map provider
+- Vercel
+- Render
+- Monitoring
+
+10. EXACT LOCAL RUNNING INSTRUCTIONS
+
+Explain how I can run the complete application on my Windows computer.
+
+Include:
+
+- Required software.
+- Required environment variables.
+- Installation commands.
+- Database connection.
+- Migration commands.
+- Web application startup.
+- Realtime service startup.
+- Background worker startup.
+- Browser URL.
+- Approved admin bootstrap procedure.
+- How to verify successful startup.
+
+11. WHAT I STILL NEED TO DO MANUALLY
+
+Give me a numbered list of only the remaining manual tasks.
+
+Explain them in simple English.
+
+Do not ask me to complete actions that you can perform directly in the existing workspace.
+
+12. FINAL VERDICT
+
+Provide an honest conclusion using the actual evidence.
+
+Use the applicable status:
+
+- NOT RUNNABLE
+- RUNNABLE WITH CONFIGURATION REQUIRED
+- CORE FUNCTIONALITY VERIFIED
+- INTEGRATION VERIFICATION PENDING
+- READY FOR STAGING
+- STAGING VERIFIED
+- READY FOR PRODUCTION APPROVAL
+- PRODUCTION VERIFIED WITH EXISTING APPROVAL
+
+Do not automatically declare the project 100% completed.
+
+============================================================
+FINAL EXECUTION INSTRUCTION
+============================================================
+
+Start working on the existing project immediately.
+
+First inspect PROJECT_MEMORY.md, the approved specification documents and the complete repository.
+
+Then establish the baseline, create the audit register, inspect each module, identify missing functionality, fix verified defects, execute available tests and repeat verification.
+
+Prioritize the work in this order:
+
+1. Application startup and build errors.
+2. Database connectivity and integrity.
+3. Authentication and authorization.
+4. Payment, inventory and financial integrity.
+5. Missing mandatory backend functionality.
+6. Frontend and backend connectivity.
+7. Broken buttons, forms and navigation.
+8. Delivery and realtime functionality.
+9. Dashboard and notification accuracy.
+10. Responsive design and usability.
+11. Performance and operational reliability.
+12. Documentation and final verification.
+
+Do not stop after listing problems.
+
+Implement the corrections you can safely complete.
+
+Do not generate another development roadmap.
+
+Do not create Stage 20.
+
+The goal is to leave QuickCart in the most complete, functional, verified and deployment-ready condition possible within its original approved specifications.

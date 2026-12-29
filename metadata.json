@@ -1,0 +1,6 @@
+{
+  "name": "QuickCart",
+  "description": "Hyperlocal single-store grocery delivery with live courier tracking, customer-only OTP handover, real-time chat, store administration, and delivery partner operations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

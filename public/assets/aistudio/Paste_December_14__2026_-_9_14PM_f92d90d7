@@ -1,0 +1,3037 @@
+QUICKCART — STAGE 16
+AUDIT, RECOVERY & WORKER HARDENING
+
+You are the Lead Full-Stack Engineer and Software Architect responsible for implementing QuickCart, a production-oriented, real-time grocery delivery and e-commerce platform.
+
+Continue the existing project after Stage 15.
+
+Implement ONLY Stage 16 — Audit, Recovery & Worker Hardening.
+
+This stage focuses on making failed operations visible, recoverable, secure and observable while protecting the integrity of inventory, orders, payments, refunds, delivery assignments and realtime events.
+
+Complete the admin audit trail, operational recovery dashboard, background worker reliability, retry mechanisms, failure monitoring, structured logging and operational recovery tests.
+
+Do not recreate the project, replace existing architecture or introduce unrelated features.
+
+============================================================
+1. Context & Files to Attach:
+============================================================
+
+Read PROJECT_MEMORY.md completely before making any changes.
+
+Inspect the existing workspace and understand how Stages 00–15 have been implemented.
+
+A. ENGINEERING SPECIFICATION DOCUMENTS
+
+Use these eight approved documents as the authoritative source of truth.
+
+1. QuickCart_Product_Requirements_Document_v1.1.pdf
+2. QuickCart_Technical_Architecture_Document_v1.1.pdf
+3. QuickCart_Data_Schema_Specification_v1.1.pdf
+4. QuickCart_API_Specification_Document_v1.0.pdf
+5. QuickCart_UI_UX_Design_Specification_v1.0.pdf
+6. QuickCart_Development_Roadmap_and_Implementation_Plan_v1.0.pdf
+7. QuickCart_Testing_and_Quality_Assurance_Specification_v1.0.pdf
+8. QuickCart_Deployment_and_DevOps_Guide_v1.0.pdf
+
+Use the attached copies even if their filenames contain additional download suffixes.
+
+B. RELEVANT SPECIFICATION SECTIONS
+
+PRD v1.1
+
+- FR-11.1 — Audit trail
+- FR-11.2 — Operational recovery
+- NFR-3 — Reliability
+- NFR-7 — Observability
+- AC-12 — Operational acceptance requirements
+- Existing payment, inventory, dispatch and delivery integrity rules
+
+TAD v1.1
+
+- Existing monorepo architecture
+- MongoDB transaction boundaries
+- Durable event processing
+- Worker and provider integration architecture
+- §20 — Background jobs, failures and observability
+
+DSS v1.1
+
+- §18 — Notifications and durable outbox
+- §19 — Audit and operation jobs
+- §20 — Worker state, leases and recovery
+- §24 — Reporting and reconciliation
+- §25 — Migration, privacy and backup
+- Existing payment, refund, inventory, reservation and assignment schemas
+
+ASD v1.0
+
+- §02 — Transport, security and command conventions
+- §03 — Response envelopes, filtering and pagination
+- §21 — Admin finance and recovery
+- §22 — Admin recovery, audit and reporting
+- §23 — Store settings and service health
+- §24 — Internal worker and provider boundaries
+- API-074 — Recovery queue
+- API-075 — Recovery retry
+- API-076 — Audit logs
+- API-070–073 — Existing finance integrations
+- API-081–082 — Existing liveness and readiness
+- API-083 — Optional internal broadcast boundary
+
+UXD v1.0
+
+- M17 — Admin audit
+- M18 — Admin recovery
+- Existing finance recovery views
+- M10 — Dispatch
+- M11 — Delivery failure resolution
+- M12 — Payments
+- Existing refund administration views
+- Existing admin navigation and design system
+
+DRP v1.0
+
+- Stage 16 — Audit, recovery and worker hardening
+- Page 20
+- Prerequisite stages 08, 11, 14 and 15
+- Stage 16 implementation tasks and exit gate
+
+TQS v1.0
+
+- TC-074
+- TC-075
+- TC-076
+- OPS-01
+- OPS-02
+- OPS-03
+- OPS-04
+- OPS-05
+- OPS-06
+- OPS-07
+- UI-M17
+- UI-M18
+- AC-12 operational requirements
+
+DVG v1.0
+
+- Existing environment configuration
+- Database migrations
+- Worker deployment and configuration
+- §14 — Monitoring, alerts and service objectives
+- Incident response and recovery procedures
+- Existing backup and rollback requirements
+
+C. EXISTING PROJECT FILES AND FOLDERS
+
+Read the following existing project files and folders.
+
+Root:
+
+- PROJECT_MEMORY.md
+- package.json
+- package-lock.json
+- tsconfig.json, where present
+- Existing shared TypeScript configuration
+- Existing ESLint configuration
+- .env.example
+- docs/stage-00-scope-and-decisions.md or its registered equivalent
+- Existing operational documentation
+
+Frontend and API:
+
+- apps/web/package.json
+- apps/web/src/app/
+- apps/web/src/components/
+- apps/web/src/store/
+- Existing admin layout and navigation
+- Existing authentication guards
+- Existing authorization utilities
+- Existing admin finance pages
+- Existing refund management pages
+- Existing dispatch management pages
+- Existing delivery failure resolution pages
+- Existing API response utilities
+- Existing error handling utilities
+- Existing health routes
+
+Realtime and workers:
+
+- apps/realtime/package.json
+- apps/realtime/src/
+- apps/realtime/src/jobs/
+- Existing Socket.io server
+- Existing outbox dispatcher
+- Existing worker startup and shutdown configuration
+- Existing background job processors
+- Existing lease management implementation
+- Existing retry implementation
+- Existing logging utilities
+
+Shared packages:
+
+- packages/contracts/
+- packages/domain/
+- packages/persistence/
+- packages/integrations/
+
+Supporting files:
+
+- scripts/
+- tests/
+- Existing database migrations
+- Existing test fixtures
+- Existing integration tests
+- Existing worker tests
+- Existing environment validators
+
+Locate the exact registered files for:
+
+- AuditLog model
+- OperationJob model
+- EventOutbox model
+- WebhookEvent model
+- Notification model
+- User model
+- Product model
+- Inventory and movement models
+- Reservation model
+- Order model
+- PaymentAttempt model
+- Refund model
+- DeliveryAssignment model
+- StoreSettings model
+- Existing media asset implementation
+
+Also inspect:
+
+- Audit creation service
+- Transaction utilities
+- Idempotency utilities
+- Correlation ID utilities
+- Worker lease utilities
+- Payment session creation worker
+- Payment reconciliation worker
+- Refund submission worker
+- Refund reconciliation worker
+- Reservation expiry worker
+- Delivery offer expiry worker
+- Account message worker
+- Media cleanup worker
+- Retention worker
+- Stripe webhook processing
+- Outbox processing
+- Cloudinary integration
+- Existing health and readiness services
+
+Find these files through PROJECT_MEMORY.md and the actual repository tree.
+
+Reuse existing paths, exports and naming conventions.
+
+Do not create duplicate models, parallel worker systems or replacement infrastructure.
+
+D. PREVIOUS STAGE DEPENDENCIES
+
+Preserve all existing functionality from:
+
+Stage 00 — Project decisions and scope
+Stage 01 — Monorepo foundation
+Stage 02 — Database, transactions and durable infrastructure
+Stage 03 — Authentication and authorization
+Stage 04 — Store configuration
+Stage 05 — Catalog and inventory
+Stage 06 — Shopping cart
+Stage 07 — Checkout and reservations
+Stage 08 — Stripe payments and refunds
+Stage 09 — Order management
+Stage 10 — Socket.io infrastructure
+Stage 11 — Dispatch and assignment
+Stage 12 — Delivery lifecycle and GPS
+Stage 13 — Assignment chat
+Stage 14 — OTP verification and delivery completion
+Stage 15 — Notifications, analytics and dashboards
+
+Verify the actual implementation before changing it.
+
+============================================================
+2. Strict Coding & Output Rules (Non-Negotiable):
+============================================================
+
+1. Strictly follow the eight QuickCart engineering documents.
+
+2. Implement only Stage 16 functionality.
+
+3. Preserve the exact existing monorepo architecture:
+
+   apps/web
+   apps/realtime
+   packages/contracts
+   packages/domain
+   packages/persistence
+   packages/integrations
+
+4. If operating in workspace editing mode, create and modify complete files directly.
+
+5. Output 100% complete files with exact file paths when returning source code.
+
+6. Never use placeholders such as:
+
+   // TODO
+   // implement later
+   // existing code unchanged
+   // ... rest of code
+   // add logic here
+   // dummy implementation
+
+7. Use strict TypeScript.
+
+8. Never use:
+
+   - any
+   - as any
+   - @ts-ignore
+   - @ts-nocheck
+   - Unnecessary unsafe type assertions
+
+9. Use Zod validation on all inputs, outputs, route parameters, query parameters, worker payloads and shared DTOs.
+
+10. Preserve existing dependencies and pinned versions.
+
+11. Do not introduce additional queue systems, monitoring SDKs, databases or infrastructure libraries outside the approved specifications.
+
+12. Preserve Mongoose configuration:
+
+    autoIndex: false
+
+13. Apply indexes through the existing explicit migration mechanism.
+
+14. Never drop existing collections or remove existing production data.
+
+15. Use integer paise for all INR monetary calculations.
+
+16. Store timestamps in UTC.
+
+17. Use configured store time zones for user-selected calendar date filtering.
+
+18. Preserve Next.js App Router conventions.
+
+19. Await dynamic route parameters.
+
+20. Preserve Leaflet's existing next/dynamic implementation with ssr: false inside Client Components.
+
+21. Preserve the exact role names:
+
+    customer
+    admin
+    delivery
+
+22. Only authenticated, active, authorized admins can access audit and recovery functionality.
+
+23. Enforce authorization on the server.
+
+24. Never trust client-supplied actor identity, role, financial amounts, operation status or retry eligibility.
+
+25. Preserve MongoDB transaction boundaries.
+
+26. Never execute external provider calls inside MongoDB transactions.
+
+27. Preserve existing payment provider idempotency keys.
+
+28. Preserve original business operation keys during recovery.
+
+29. Never retry unknown financial outcomes without reconciliation.
+
+30. Never implement arbitrary database record editing through the admin interface.
+
+31. Never implement manual payment confirmation, forced order completion, manual OTP bypass or arbitrary stock release.
+
+32. Never release reserved stock through TTL deletion.
+
+33. Never expose raw Stripe events, provider responses, OTPs, password hashes, tokens or credentials.
+
+34. Never expose unnecessary personal information in audit snapshots, logs, monitoring or recovery responses.
+
+35. Never return raw MongoDB documents directly from audit and recovery APIs.
+
+36. Preserve existing response envelopes, error codes and pagination conventions.
+
+37. Do not expose internal worker retry commands through additional public endpoints.
+
+38. Never use hardcoded monitoring results or fake operational data.
+
+39. Never run fault injection or destructive tests against production.
+
+40. Do not modify unrelated features or start Stage 17.
+
+41. Never claim successful verification without actually executing the relevant checks.
+
+============================================================
+3. Exact Implementation Tasks:
+============================================================
+
+------------------------------------------------------------
+TASK 1 — INSPECT EXISTING AUDIT AND WORKER INFRASTRUCTURE
+------------------------------------------------------------
+
+Before implementation:
+
+1. Read PROJECT_MEMORY.md.
+2. Inspect existing AuditLog persistence.
+3. Inspect existing OperationJob implementation.
+4. Inspect existing EventOutbox processing.
+5. Inspect existing WebhookEvent processing.
+6. Inspect all worker processors.
+7. Inspect existing retry and lease policies.
+8. Inspect existing admin finance recovery commands.
+9. Inspect existing dispatch failure handling.
+10. Inspect existing logging and health checks.
+11. Inspect database indexes.
+12. Identify missing Stage 16 functionality.
+
+Create an internal implementation checklist.
+
+Complete existing infrastructure wherever possible.
+
+Do not create a second background processing architecture.
+
+------------------------------------------------------------
+TASK 2 — COMPLETE AUDITLOG DATABASE SCHEMA
+------------------------------------------------------------
+
+Follow DSS §19.
+
+Collection:
+
+auditlogs
+
+Model:
+
+AuditLog
+
+Ensure the existing model contains the approved fields.
+
+1. actorType
+
+   Type: String
+   Required
+   Allowed values:
+
+   User
+   System
+
+2. actorId
+
+   Type: ObjectId
+   Nullable according to actor type
+   Reference to the authenticated User where applicable
+
+3. action
+
+   Type: String
+   Required
+   Allowlisted privileged or operational action
+
+4. entityType
+
+   Type: String
+   Required
+   Approved entity type
+
+5. entityId
+
+   Type: ObjectId
+   Required
+
+6. before
+
+   Type: Object
+   Optional
+   Allowlisted redacted snapshot only
+
+7. after
+
+   Type: Object
+   Optional
+   Allowlisted redacted snapshot only
+
+8. reason
+
+   Type: String
+   Conditional
+   Required for operations that mandate a reason
+
+9. correlationId
+
+   Type: String
+   Required
+
+10. operationKey
+
+    Type: String
+    Required
+    Unique action identifier
+
+11. occurredAt
+
+    Type: Date
+    Required
+    Server-generated UTC timestamp
+
+Preserve existing schema conventions.
+
+Required indexes:
+
+1. Unique operation key
+
+   { operationKey: 1 }
+
+   unique: true
+
+2. Entity history
+
+   { entityType: 1, entityId: 1, occurredAt: -1 }
+
+3. Actor history
+
+   { actorId: 1, occurredAt: -1 }
+
+4. Audit date pagination
+
+   { occurredAt: -1, _id: -1 }
+
+Ensure:
+
+- autoIndex: false
+- Append-only application behavior
+- No general-purpose audit update functionality
+- No general-purpose audit delete functionality
+- No exposure of internal audit operation keys through the public DTO
+
+Inspect existing indexes before creating migrations.
+
+------------------------------------------------------------
+TASK 3 — COMPLETE CENTRALIZED AUDIT SERVICE
+------------------------------------------------------------
+
+Implement or finalize the existing centralized audit domain service.
+
+Reuse the current service architecture.
+
+Required capabilities:
+
+- Record privileged actions.
+- Record authorized operational recovery actions.
+- Record required system actions.
+- Capture authenticated actor identity.
+- Capture target entity.
+- Capture approved action type.
+- Capture required reason.
+- Capture safe before and after values.
+- Capture correlation ID.
+- Capture server-generated timestamp.
+- Prevent duplicate audit effects for the same logical action.
+- Support existing MongoDB sessions and transactions.
+
+Audit creation must participate in the same transaction as the privileged business mutation whenever the mutation is transactional.
+
+If an audited transactional mutation fails, its successful-action audit record must not be committed independently.
+
+If the required audit write fails, do not silently commit the corresponding privileged mutation without its audit evidence.
+
+Use stable operation keys according to existing command conventions.
+
+Avoid recording duplicate audit entries during idempotent command replay.
+
+Preserve the distinction between:
+
+- Business operation key
+- Audit action operation key
+- Request correlation ID
+- Client Idempotency-Key
+- Provider idempotency key
+
+A distinct authorized recovery action must remain independently auditable while preserving the original business operation key.
+
+------------------------------------------------------------
+TASK 4 — COMPLETE AUDIT REDACTION AND SAFE PROJECTIONS
+------------------------------------------------------------
+
+Implement a centralized allowlist-based audit projection mechanism.
+
+Define approved safe audit fields for each relevant entity type.
+
+Audit only the information necessary to understand the action.
+
+Applicable examples of safe information:
+
+- Approved status values
+- Entity identifiers
+- Inventory quantity changes
+- Approved monetary amounts in paise
+- Configuration values permitted by the specification
+- Assignment status changes
+- Provider-safe outcome codes
+- Authorized operational reasons
+
+Never persist unrestricted copies of MongoDB documents.
+
+Never include:
+
+- Passwords
+- Password hashes
+- Authentication tokens
+- Session tokens
+- Refresh tokens
+- OTP values
+- OTP hashes
+- OTP encryption material
+- Stripe secret keys
+- Stripe client secrets
+- Card details
+- Cloudinary credentials
+- Email verification tokens
+- Password reset tokens
+- Raw webhook payloads
+- Raw provider responses
+- Private chat content
+- Exact GPS coordinates
+- Full delivery addresses
+- Unnecessary personal contact details
+
+Apply safe projections before persistence.
+
+Apply safe DTO serialization before returning audit data.
+
+Ensure nested objects and arrays cannot expose sensitive fields.
+
+Do not rely exclusively on frontend redaction.
+
+------------------------------------------------------------
+TASK 5 — INTEGRATE AUDIT INTO PRIVILEGED MUTATIONS
+------------------------------------------------------------
+
+Review the existing privileged domain commands from previous stages.
+
+Ensure required audit records exist for the following approved categories.
+
+A. ACCOUNT ADMINISTRATION
+
+- Staff invitation
+- Account activation and deactivation
+- Approved account status changes
+- Other existing privileged account operations
+
+B. CATALOG ADMINISTRATION
+
+- Category creation
+- Category updates
+- Category activation or deactivation
+- Product creation
+- Product updates
+- Product activation or deactivation
+
+C. INVENTORY
+
+- Manual inventory adjustment
+- Stock corrections
+- Approved inventory reconciliation actions
+- Required privileged stock mutations
+
+D. STORE SETTINGS
+
+- Store configuration updates
+- Delivery settings changes
+- Payment method settings
+- Delivery fee changes
+- Courier payout rate changes
+- Operational parameter updates
+
+E. ORDER MANAGEMENT
+
+- Privileged order state transitions
+- Order cancellation
+- Existing administrative fulfillment operations
+
+F. DISPATCH
+
+- Offer creation and expiry where required
+- Approved assignment changes
+- Dispatch recovery
+- Delivery failure resolution
+- Physical custody resolution
+- Inventory disposition decisions
+
+G. PAYMENT AND REFUND
+
+- Admin payment reconciliation
+- Refund request
+- Refund retry
+- Refund resolution
+- Existing authorized financial recovery operations
+
+H. OPERATIONAL RECOVERY
+
+- Operation job retry
+- Outbox retry
+- Webhook processing retry
+- Approved recovery resolution
+
+Use the exact action names and existing taxonomy from the approved project contracts.
+
+Do not introduce arbitrary action names where existing names already exist.
+
+Do not recreate business logic to add auditing.
+
+Integrate auditing into existing services and transaction boundaries.
+
+------------------------------------------------------------
+TASK 6 — COMPLETE OPERATIONJOB SCHEMA
+------------------------------------------------------------
+
+Follow DSS §§19–20.
+
+Collection:
+
+operationjobs
+
+Model:
+
+OperationJob
+
+Ensure the existing schema contains the approved fields.
+
+- jobType
+- operationKey
+- aggregateType
+- aggregateId
+- payload
+- status
+- attemptCount
+- maxAttempts
+- nextAttemptAt
+- leaseUntil
+- leaseToken
+- processedAt
+- lastErrorCode
+- resolvedAt
+- resolvedBy
+- resolutionReason
+- purgeAt
+
+Preserve existing timestamps.
+
+Approved job types:
+
+PaymentSessionCreate
+PaymentReconcile
+RefundSubmit
+RefundReconcile
+AccountMessage
+MediaCleanup
+Retention
+
+Do not introduce additional job types without specification support.
+
+Approved worker statuses:
+
+Pending
+Processing
+Retry
+Completed
+DeadLetter
+
+Required behavior:
+
+- operationKey remains unique.
+- aggregateId references the original business entity.
+- payload contains only approved identifiers and configuration.
+- Credentials must never be stored as plaintext job payloads.
+- Account message secrets follow the existing encrypted payload policy.
+- Processed secrets must follow approved purge requirements.
+- attemptCount follows existing retry policy.
+- maxAttempts follows approved configuration.
+- lastErrorCode contains a safe normalized code.
+- resolution metadata follows authorized recovery rules.
+- purgeAt is conditional on approved terminal retention.
+
+Do not create duplicate scheduled job rows for reservation expiry or delivery offer expiry when the existing architecture scans source collections directly.
+
+------------------------------------------------------------
+TASK 7 — COMPLETE SHARED WORKER INDEXES
+------------------------------------------------------------
+
+Follow DSS §20.
+
+Apply the shared worker index requirements to:
+
+- operationjobs
+- eventoutboxes
+- webhookevents
+
+Required indexes:
+
+1. Due work index
+
+   {
+     status: 1,
+     nextAttemptAt: 1,
+     _id: 1
+   }
+
+2. Expired processing lease recovery
+
+   {
+     status: 1,
+     leaseUntil: 1
+   }
+
+3. Approved terminal retention index where applicable
+
+   {
+     purgeAt: 1
+   }
+
+Only enable TTL behavior where an approved retention policy exists and the schema permits it.
+
+Preserve all existing unique operation keys, provider event IDs and deduplication indexes.
+
+Never enable TTL deletion on unresolved work.
+
+Never enable TTL deletion on active reservations as a stock release mechanism.
+
+Use the existing explicit database migration process.
+
+Ensure repeat migration execution is safe.
+
+------------------------------------------------------------
+TASK 8 — HARDEN WORKER CLAIM AND LEASE LOGIC
+------------------------------------------------------------
+
+Implement or finalize the shared worker lease mechanism for:
+
+- OperationJob
+- EventOutbox
+- WebhookEvent
+
+A. ATOMIC WORK CLAIM
+
+A worker may claim work only when:
+
+- Status is Pending or Retry.
+- nextAttemptAt is due.
+- attemptCount is below maxAttempts.
+- The record is eligible under existing worker rules.
+
+Use an atomic database operation.
+
+Select work using:
+
+nextAttemptAt ascending
+_id ascending
+
+When successfully claimed:
+
+- Set status to Processing.
+- Generate a unique leaseToken.
+- Set leaseUntil.
+- Increment attemptCount atomically.
+- Return the claimed record.
+
+Do not implement a separate unguarded read followed by an unconditional update.
+
+B. LEASE RENEWAL
+
+For long-running operations:
+
+- Renew the lease before expiry using approved timing.
+- Require the current leaseToken.
+- Require the Processing state.
+- Stop renewal when processing completes or ownership is lost.
+
+A worker that has lost its lease must not finalize the operation.
+
+C. GUARDED COMPLETION
+
+Completion must conditionally match:
+
+- Original record ID
+- Processing status
+- Current leaseToken
+- Valid lease ownership according to the shared worker policy
+
+On success:
+
+- Set status to Completed.
+- Set processedAt.
+- Clear leaseToken.
+- Clear leaseUntil.
+- Preserve deduplication identifiers.
+
+D. GUARDED FAILURE
+
+Failure updates must also verify lease ownership.
+
+A stale worker must never overwrite the outcome written by another worker.
+
+E. ABANDONED LEASE RECOVERY
+
+Detect:
+
+- Processing records
+- Expired leaseUntil
+
+Use conditional updates to reclaim or requeue abandoned work.
+
+If retry attempts are exhausted:
+
+- Move to DeadLetter.
+- Record a safe error code.
+- Make the failure visible to authorized administrators.
+- Trigger the applicable operational alert.
+
+F. BOUNDED PROCESSING
+
+Ensure:
+
+- Bounded batch sizes
+- Bounded worker concurrency
+- No unbounded parallel queries
+- No overlapping unguarded processing loops
+- Controlled retry scheduling
+- Graceful shutdown
+- Safe restart behavior
+
+Reuse approved configuration values.
+
+Do not invent new retry intervals, maximum attempts or concurrency settings.
+
+------------------------------------------------------------
+TASK 9 — IMPLEMENT RETRY CLASSIFICATION AND BACKOFF
+------------------------------------------------------------
+
+Use existing retry policies from the project configuration and specifications.
+
+Classify failures according to their actual outcome.
+
+A. RETRYABLE FAILURES
+
+Examples where applicable:
+
+- Temporary provider unavailability
+- Temporary network timeout
+- Recoverable connection error
+- Temporary rate limiting
+- Temporary delivery infrastructure failure
+
+Required behavior:
+
+- Preserve the original operation key.
+- Set Retry status.
+- Calculate the next attempt using bounded backoff with jitter.
+- Clear the current lease.
+- Record only a safe error code.
+
+B. PERMANENT FAILURES
+
+Examples where applicable:
+
+- Invalid operation payload
+- Unsupported operation type
+- Permanently invalid provider request
+- Unrecoverable business invariant conflict
+
+Required behavior:
+
+- Stop automatic retry when permanently ineligible.
+- Move eligible failed work to DeadLetter according to policy.
+- Record a safe failure code.
+- Provide operational visibility.
+
+C. UNKNOWN FINANCIAL OUTCOME
+
+Special handling is mandatory for:
+
+- Stripe request timed out after provider acceptance.
+- Refund response was lost.
+- Provider response was interrupted.
+- Provider operation may already have succeeded.
+
+Required behavior:
+
+- Reconcile the existing provider operation first.
+- Use the original stable provider idempotency key.
+- Retrieve verified provider state.
+- Apply the existing guarded domain transition.
+- Prevent duplicate charges and duplicate refunds.
+
+Never create a fresh financial operation merely because a previous response was unavailable.
+
+D. EXHAUSTED RETRIES
+
+When retry policy is exhausted:
+
+- Move to DeadLetter.
+- Retain the original business operation key.
+- Preserve evidence.
+- Expose the failure through the recovery queue.
+- Trigger the appropriate alert.
+
+Do not silently discard failed work.
+
+------------------------------------------------------------
+TASK 10 — HARDEN EXISTING BACKGROUND PROCESSORS
+------------------------------------------------------------
+
+Review and complete each existing processor.
+
+A. RESERVATION EXPIRY
+
+Required behavior:
+
+- Scan eligible expired active reservations.
+- Verify the associated order and payment conditions.
+- Confirm the reservation is still eligible for expiry.
+- Perform the approved conditional cancellation and stock release transaction.
+- Update inventory and reservation state atomically.
+- Prevent duplicate stock release.
+- Preserve required movement history.
+- Preserve required notifications and outbox events.
+
+Never release stock using TTL deletion alone.
+
+Never release a committed reservation.
+
+Never cancel a successfully confirmed order through a stale expiry worker.
+
+B. DELIVERY OFFER EXPIRY
+
+Required behavior:
+
+- Scan Open offers whose expiresAt is due.
+- Conditionally expire only eligible offers.
+- Preserve assignment history.
+- Prevent expiry from overwriting a successfully claimed offer.
+- Update related dispatch state through existing domain services.
+- Notify authorized operational recipients where required.
+
+C. PAYMENT SESSION CREATION
+
+- Re-fetch authoritative payment and order state.
+- Check eligibility.
+- Use the stable provider idempotency key.
+- Execute the provider call outside the transaction.
+- Apply the result through existing guarded updates.
+- Recover interrupted operations safely.
+
+D. PAYMENT RECONCILIATION
+
+- Inspect verified provider state.
+- Reconcile existing payment attempts.
+- Detect late payments.
+- Detect excess payments.
+- Detect mismatched payment records.
+- Detect unmatched provider events.
+- Preserve approved recovery rules.
+
+Never accept a client statement that payment succeeded.
+
+E. REFUND SUBMISSION
+
+- Re-fetch the original refund.
+- Confirm current retry eligibility.
+- Preserve the original provider operation key.
+- Prevent duplicate refund submission.
+- Persist the provider outcome safely.
+- Reconcile unknown outcomes before retry.
+
+F. REFUND RECONCILIATION
+
+- Retrieve verified provider status.
+- Update only eligible refund records.
+- Preserve original payment references.
+- Preserve confirmed refund amounts.
+- Prevent duplicate refund accounting.
+- Trigger approved notifications and audit records.
+
+G. WEBHOOK PROCESSING
+
+- Preserve existing Stripe signature verification.
+- Persist verified webhook receipt durably before acknowledgment.
+- Deduplicate using the existing provider event identifier.
+- Process inbox records using worker leases.
+- Handle duplicate and out-of-order events safely.
+- Preserve original financial state invariants.
+- Reconcile uncertain provider outcomes.
+
+If durable webhook receipt cannot be persisted because the database is unavailable, return the approved recoverable error.
+
+Do not falsely acknowledge an unpersisted webhook.
+
+H. OUTBOX PROCESSING
+
+- Process only committed events.
+- Preserve original eventId.
+- Preserve authorized audience resolution.
+- Validate the event payload.
+- Retry failed delivery safely.
+- Prevent unauthorized room broadcasting.
+- Preserve REST-based recovery.
+- Make exhausted failures visible.
+
+A Socket.io failure must never reverse an already committed order, payment or delivery transaction.
+
+I. ACCOUNT MESSAGE PROCESSING
+
+- Reuse the existing approved message provider.
+- Preserve encrypted secret handling.
+- Validate message eligibility.
+- Respect verification and recovery expiration.
+- Never log account message secrets.
+- Apply approved post-processing secret removal.
+
+Do not introduce a new email or SMS provider.
+
+J. MEDIA CLEANUP
+
+- Detect approved expired and abandoned media assets.
+- Confirm that assets are no longer referenced.
+- Check active catalog references.
+- Check historical order snapshot references.
+- Preserve historical media required by existing records.
+- Delete only eligible unreferenced assets through the existing Cloudinary integration.
+- Record safe failure and retry information.
+
+Never delete media based on age alone.
+
+K. RETENTION
+
+Apply only approved retention policies.
+
+Cover applicable existing data such as:
+
+- Expired verification records
+- Expired sessions
+- Approved expired chat records
+- Approved terminal job records
+- Approved terminal outbox records
+- Approved notification retention
+
+Preserve:
+
+- Unresolved financial records
+- Active reservations
+- Active deliveries
+- Required financial ledgers
+- Required audit evidence
+- Existing legal holds
+- Required deduplication windows
+
+Do not invent retention durations.
+
+If an applicable retention decision is still unapproved, leave destructive cleanup disabled for that data category and document the pending decision.
+
+L. PRESENCE AND TRACKING
+
+Ensure existing heartbeat expiry and stale location handling remain operational.
+
+A stale GPS update or disconnected Socket.io session must never automatically cancel an active delivery trip.
+
+------------------------------------------------------------
+TASK 11 — IMPLEMENT OPERATIONAL RECONCILIATION CHECKS
+------------------------------------------------------------
+
+Use existing domain invariants and approved reconciliation logic.
+
+Detect operational inconsistencies involving:
+
+- Inventory counters
+- Active and expired reservations
+- Orphaned references
+- Unmatched payment records
+- Refund inconsistencies
+- Duplicate financial effects
+- Expired delivery offers
+- Stuck processing records
+- Abandoned worker leases
+- Unresolved delivery custody cases
+- Failed event broadcasts
+
+Reconciliation must:
+
+- Detect inconsistencies.
+- Preserve supporting evidence.
+- Produce safe structured logs.
+- Alert authorized operators.
+- Provide existing approved recovery paths.
+
+Do not automatically overwrite inconsistent inventory counters.
+
+Do not fabricate missing financial records.
+
+Do not create missing audit evidence using invented historical facts.
+
+Do not repair ownership or financial inconsistencies through blind database updates.
+
+Use exact approved domain commands for corrective action.
+
+------------------------------------------------------------
+TASK 12 — IMPLEMENT SHARED AUDIT AND RECOVERY CONTRACTS
+------------------------------------------------------------
+
+Use packages/contracts.
+
+Implement or complete Zod schemas for:
+
+- Audit list query
+- Audit entry DTO
+- Audit list response
+- Recovery list query
+- Recovery item DTO
+- Recovery list response
+- Recovery retry route parameters
+- Recovery retry request
+- Recovery retry response
+- Approved recovery kind values
+- Approved recovery statuses
+- Approved recovery actions
+
+Use existing shared:
+
+- ObjectId validation
+- Date validation
+- Pagination schema
+- Idempotency header validation
+- API response envelopes
+- Error response conventions
+
+Reject unknown input fields and raw database query operators.
+
+Do not expose internal worker payloads or unrestricted audit snapshots.
+
+------------------------------------------------------------
+TASK 13 — IMPLEMENT RECOVERY QUEUE API
+------------------------------------------------------------
+
+API-074
+
+GET /api/admin/recovery
+
+Authorization:
+
+Active authorized admin only.
+
+Supported query parameters:
+
+- cursor?
+- limit?
+- sort? according to approved allowlist
+- kind?
+- status?
+- from?
+- to?
+
+Pagination:
+
+- Default limit: 20
+- Maximum limit: 100
+- Existing opaque cursor mechanism
+- Cursor bound to actor, filters and sort
+- Stable ordering and tie-breaking across record sources
+
+Required recovery coverage:
+
+1. Failed payment operations.
+2. Mismatched payment operations.
+3. Failed refund operations.
+4. Stale reservations.
+5. Expired delivery offers.
+6. Failed operation jobs.
+7. Failed outbox events.
+8. Failed webhook processing.
+9. Failed delivery and unresolved custody cases.
+
+Use existing collection data.
+
+Do not create a duplicate recovery collection.
+
+Build a safe unified recovery projection following the existing architecture.
+
+Success:
+
+HTTP 200
+
+Data:
+
+[
+  {
+    kind: string,
+    id: string,
+    aggregateId: string,
+    status: string,
+    lastErrorCode?: string,
+    updatedAt: string,
+    allowedActions: string[]
+  }
+]
+
+Use exact approved types and existing pagination metadata.
+
+Required behavior:
+
+- Calculate allowedActions on the server.
+- Include only currently permitted operations.
+- Resolve current eligibility from authoritative records.
+- Apply validated filters.
+- Avoid duplicate entries caused by aggregation.
+- Provide stable pagination.
+- Use safe normalized error codes.
+- Avoid unbounded collection scans.
+
+Never expose:
+
+- Raw provider responses
+- Provider credentials
+- Raw webhook payloads
+- Worker lease tokens
+- Internal job payloads
+- Encryption material
+- OTPs
+- Passwords
+- Private contact information
+
+Error:
+
+HTTP 400 — FILTER_INVALID
+
+Preserve applicable shared authentication and authorization errors.
+
+------------------------------------------------------------
+TASK 14 — IMPLEMENT RECOVERY RETRY API
+------------------------------------------------------------
+
+API-075
+
+POST /api/admin/recovery/{kind}/{id}/retry
+
+Authorization:
+
+Active authorized admin only.
+
+Approved route kinds:
+
+job
+outbox
+webhook
+
+Do not accept arbitrary collection names.
+
+Required header:
+
+Idempotency-Key
+
+Use the approved existing idempotency conventions.
+
+Request body:
+
+{
+  "reason": "Retry after the temporary provider outage was resolved"
+}
+
+Validate the reason according to the approved contract.
+
+Required implementation:
+
+1. Authenticate the administrator.
+2. Verify active admin role.
+3. Await dynamic route parameters.
+4. Validate kind.
+5. Validate record ID.
+6. Validate the request body.
+7. Validate the Idempotency-Key.
+8. Resolve the correct persistence model through an allowlisted mapping.
+9. Retrieve the authoritative record.
+10. Confirm the work record is eligible for operator retry.
+11. Reject records with an active lease.
+12. Reject completed or otherwise ineligible records.
+13. Preserve the original business operation key.
+14. Preserve the original provider idempotency key.
+15. Perform a lease-safe atomic requeue.
+16. Apply the approved retry budget policy.
+17. Ensure the requeued record can actually be claimed by the worker.
+18. Record the authorized recovery action in the audit trail.
+19. Preserve correlation and existing resolution metadata rules.
+20. Commit the recovery mutation and required audit evidence consistently.
+
+The command must requeue eligible work for processing.
+
+Do not synchronously perform the external provider operation inside this API.
+
+Success:
+
+HTTP 202
+
+Data:
+
+{
+  id: string,
+  kind: string,
+  status: string
+}
+
+Use the actual approved worker status after successful requeue.
+
+Errors:
+
+HTTP 409 — NOT_RETRYABLE
+
+HTTP 409 — LEASE_ACTIVE
+
+Also preserve:
+
+- Existing validation errors
+- Existing authorization errors
+- Existing NOT_FOUND behavior
+- Existing IDEMPOTENCY_CONFLICT behavior
+
+IDEMPOTENCY REQUIREMENTS
+
+The same authenticated actor, operation, resource, key and canonical payload must return the original safe result.
+
+The same key with a conflicting payload must return the approved conflict response.
+
+Parallel retry requests must never produce duplicate logical work.
+
+An old worker must not finalize a newly requeued record using a stale lease token.
+
+IMPORTANT DOMAIN BOUNDARIES
+
+Do not use this endpoint to directly:
+
+- Confirm payment.
+- Refund money.
+- Cancel an arbitrary order.
+- Release arbitrary inventory.
+- Complete a delivery.
+- Change delivery custody.
+- Bypass OTP.
+- Mutate arbitrary business status.
+
+Domain failures must use their respective approved domain commands.
+
+Existing financial commands include:
+
+API-072
+POST /api/admin/refunds/{id}/retry
+
+API-073
+POST /api/admin/payments/{id}/reconcile
+
+Reuse these existing endpoints where applicable.
+
+------------------------------------------------------------
+TASK 15 — IMPLEMENT AUDIT LOG API
+------------------------------------------------------------
+
+API-076
+
+GET /api/admin/audit
+
+Authorization:
+
+Active authorized admin only.
+
+Supported query parameters:
+
+- cursor?
+- limit?
+- actorId?
+- entityType?
+- entityId?
+- action?
+- from?
+- to?
+- Approved sorting parameters
+
+Default sorting:
+
+occurredAt descending
+_id descending
+
+Required behavior:
+
+- Validate all filters.
+- Validate ObjectId parameters.
+- Use approved entity and action values.
+- Apply configured date filtering conventions.
+- Use indexed queries.
+- Support stable cursor pagination.
+- Return read-only audit projections.
+- Redact sensitive information.
+
+Success:
+
+HTTP 200
+
+Data:
+
+[
+  {
+    id: string,
+    actorType: "User" | "System",
+    actorId?: string,
+    action: string,
+    entityType: string,
+    entityId: string,
+    before?: object,
+    after?: object,
+    reason?: string,
+    correlationId: string,
+    occurredAt: string
+  }
+]
+
+Use explicit safe snapshot schemas for before and after.
+
+Do not use unrestricted any types.
+
+Error:
+
+HTTP 400 — FILTER_INVALID
+
+Do not implement:
+
+- Audit creation endpoint for arbitrary clients
+- Audit update endpoint
+- Audit delete endpoint
+- Audit history replacement
+- Unapproved export endpoint
+
+------------------------------------------------------------
+TASK 16 — IMPLEMENT ADMIN AUDIT SCREEN
+------------------------------------------------------------
+
+UXD Screen:
+
+M17
+
+Route:
+
+/admin/audit
+
+Integrate the screen into existing admin navigation.
+
+Use API-076.
+
+A. AUDIT LOG LIST
+
+Display:
+
+- Date and time
+- Actor type
+- Authorized actor reference
+- Action
+- Entity type
+- Entity reference
+- Reason where available
+- Correlation reference
+- View details action
+
+B. FILTERS
+
+Implement:
+
+- Actor filter
+- Entity type filter
+- Entity ID filter
+- Action filter
+- From date
+- To date
+- Apply filters
+- Reset filters
+
+Use server-side filtering.
+
+C. AUDIT DETAIL VIEW
+
+Use the existing approved detail presentation pattern.
+
+Display:
+
+- Action
+- Actor
+- Entity
+- Safe previous values
+- Safe updated values
+- Reason
+- Correlation ID
+- Timestamp
+
+Present before and after values clearly.
+
+Show changed values without exposing sensitive information.
+
+Do not introduce another API endpoint for audit details.
+
+Use the safe data already provided by API-076.
+
+D. UI STATES
+
+Implement:
+
+- Initial loading
+- Loading additional records
+- Empty audit history
+- No matching results
+- Invalid filter feedback
+- API failure
+- Retry
+- Unauthorized access
+
+E. SECURITY
+
+The audit interface must be read-only.
+
+Do not render edit, delete or restore actions.
+
+Do not provide access to raw database records.
+
+Preserve the existing design system and responsive admin layout.
+
+------------------------------------------------------------
+TASK 17 — IMPLEMENT ADMIN RECOVERY SCREEN
+------------------------------------------------------------
+
+UXD Screen:
+
+M18
+
+Route:
+
+/admin/recovery
+
+Use API-074 and API-075.
+
+Integrate into the existing admin navigation.
+
+A. RECOVERY QUEUE
+
+Display:
+
+- Recovery category
+- Record reference
+- Related entity reference
+- Current status
+- Safe error code
+- Last updated time
+- Applicable severity presentation
+- Authorized available actions
+
+Use only approved status and error mappings.
+
+Do not add undocumented API fields.
+
+B. FILTERS
+
+Implement:
+
+- Recovery kind
+- Status
+- From date
+- To date
+- Apply filters
+- Reset filters
+- Pagination
+
+C. RECOVERY ACTIONS
+
+Display actions only when authorized by server-calculated allowedActions.
+
+Possible approved actions include the applicable:
+
+- Retry operation job
+- Retry outbox processing
+- Retry webhook processing
+- Open existing payment reconciliation
+- Open existing refund retry
+- Open existing order recovery
+- Open dispatch failure resolution
+- Open existing custody resolution
+
+Use existing authorized routes and commands.
+
+Do not invent additional state mutation endpoints.
+
+D. RETRY CONFIRMATION
+
+Before initiating a consequential recovery action:
+
+- Display the affected record.
+- Display its current status.
+- Explain the approved action.
+- Require an operational reason.
+- Show confirmation and cancellation controls.
+- Generate or reuse the appropriate Idempotency-Key for the logical submission.
+
+After submission:
+
+- Disable duplicate submission while pending.
+- Preserve the key during network retries.
+- Handle HTTP 202 correctly.
+- Display that the operation has been queued.
+- Refresh authoritative recovery information.
+- Do not report successful payment or refund merely because the job was accepted.
+
+E. CONFLICT HANDLING
+
+Handle:
+
+409 NOT_RETRYABLE
+
+Display that the operation is no longer eligible for retry.
+
+409 LEASE_ACTIVE
+
+Display that an existing worker is currently processing the operation.
+
+409 IDEMPOTENCY_CONFLICT
+
+Display an appropriate safe conflict message.
+
+Refresh the record after conflicts.
+
+F. UI STATES
+
+Implement:
+
+- Loading state
+- Empty queue
+- Filtered empty state
+- Pending recovery state
+- Request failure
+- Active lease conflict
+- Retry unavailable
+- Successful queue acceptance
+- Unauthorized access
+
+G. RESPONSIVE DESIGN
+
+Reuse existing admin components:
+
+- Tables
+- Cards
+- Dialogs
+- Status badges
+- Buttons
+- Form controls
+- Skeletons
+- Error messages
+
+Ensure mobile, tablet and desktop usability.
+
+Maintain keyboard accessibility and visible focus states.
+
+------------------------------------------------------------
+TASK 18 — INTEGRATE EXISTING FINANCE AND DISPATCH RECOVERY
+------------------------------------------------------------
+
+Connect the recovery dashboard to existing authorized finance and dispatch workflows.
+
+Review existing:
+
+GET /api/admin/payments
+
+GET /api/admin/refunds
+
+POST /api/admin/refunds/{id}/retry
+
+POST /api/admin/payments/{id}/reconcile
+
+Review existing admin dispatch and custody commands.
+
+Ensure:
+
+- Failed payments use approved reconciliation.
+- Failed refunds use approved refund retry.
+- Expired offers use existing approved dispatch commands.
+- Stale reservations follow existing guarded expiry logic.
+- Failed deliveries use approved custody resolution.
+- Inventory disposition follows existing domain rules.
+
+All applicable privileged recovery mutations must produce audit evidence.
+
+Do not create a generic "Force Resolve" button.
+
+Do not implement direct database status editing.
+
+Do not allow an admin to mark a refund successful manually.
+
+Do not allow an admin to mark an order delivered without satisfying approved delivery requirements.
+
+------------------------------------------------------------
+TASK 19 — IMPLEMENT STRUCTURED LOGGING
+------------------------------------------------------------
+
+Follow PRD NFR-7, TAD §20 and DVG §14.
+
+Reuse the existing logging infrastructure.
+
+Implement or complete structured logging for:
+
+- API request outcomes
+- API errors
+- Authentication and authorization outcomes where approved
+- Background worker processing
+- Worker retries
+- Lease recovery
+- Dead-letter transitions
+- Webhook processing
+- Payment reconciliation
+- Refund reconciliation
+- Reservation expiry
+- Dispatch conflicts
+- Socket.io connections and disconnections
+- Outbox delivery
+- Database availability
+- Operational recovery commands
+
+Use approved structured log fields where applicable:
+
+- correlationId
+- eventId
+- Safe entity identifiers
+- Operation or action
+- Duration
+- Outcome
+- Safe error code
+- Retry count
+- Release SHA where configured
+
+Ensure correlation IDs propagate through existing:
+
+API request
+→ Domain service
+→ Transaction
+→ Durable operation
+→ Worker processing
+→ Realtime delivery
+
+Use existing approved fields and request context propagation.
+
+Do not invent schema fields to provide correlation.
+
+Never log:
+
+- OTP values
+- Passwords
+- Session cookies
+- Authorization headers
+- Tokens
+- Stripe credentials
+- Stripe client secrets
+- Card details
+- Raw provider payloads
+- Exact GPS coordinates
+- Full customer addresses
+- Private phone numbers
+- Private chat messages
+- Database connection strings
+
+Ensure error serialization cannot accidentally expose secrets.
+
+------------------------------------------------------------
+TASK 20 — IMPLEMENT METRICS AND OPERATIONAL ALERTS
+------------------------------------------------------------
+
+Use existing approved monitoring integrations and configuration.
+
+Do not install unapproved monitoring dependencies.
+
+Collect the applicable metrics specified by the documentation.
+
+A. API METRICS
+
+- Request count
+- Response duration
+- API latency
+- Error rates
+- Checkout failure
+- Payment failure
+
+B. REALTIME METRICS
+
+- Active connections
+- Connection failures
+- Disconnections
+- Reconnection behavior
+- Realtime delivery latency
+- Failed broadcasts
+
+C. WORKER METRICS
+
+- Pending work
+- Retry work
+- Dead-letter count
+- Processing duration
+- Queue backlog
+- Oldest pending work age
+- Expired lease count
+- Worker heartbeat
+- Worker processing failure
+
+D. PAYMENT METRICS
+
+- Webhook processing lag
+- Failed webhook processing
+- Failed payment operations
+- Refund failures
+- Unmatched provider events
+- Late and excess payment detection
+
+E. INVENTORY AND DISPATCH METRICS
+
+- Reservation expiry
+- Reservation backlog
+- Stock conflicts
+- Assignment claim conflicts
+- Expired offers
+- Unresolved delivery failures
+
+F. DATABASE METRICS
+
+- Database availability
+- Database operation failures
+- Connection pool utilization through supported existing driver instrumentation
+- Database latency
+
+Avoid high-cardinality labels containing raw identifiers or personal information.
+
+G. OPERATIONAL ALERTS
+
+Follow DVG §14 and the approved Stage 00 decisions.
+
+The DVG proposes the following starting thresholds:
+
+- Three consecutive one-minute readiness failures
+- Integrity violation
+- Dead-letter work affecting money or stock
+- Worker heartbeat absent for two minutes
+- Sustained p95 latency breach for ten minutes
+- Sustained database pool utilization above 80%
+- Queue lag above 60 seconds
+
+Use them only where approved by the existing project decisions.
+
+Treat unapproved proposals as pending configuration decisions.
+
+Do not silently enable external production alert delivery.
+
+Do not send test alerts to real customers or external recipients.
+
+Use existing approved monitoring destinations and test adapters.
+
+If external monitoring credentials are unavailable, implement the supported instrumentation and clearly report what remains unverified.
+
+Do not introduce an undocumented public metrics endpoint.
+
+------------------------------------------------------------
+TASK 21 — VERIFY HEALTH AND READINESS BEHAVIOR
+------------------------------------------------------------
+
+Review existing health endpoints.
+
+API-081
+
+GET /api/health/live
+
+Expected successful response data:
+
+{
+  "status": "ok"
+}
+
+Purpose:
+
+Process liveness only.
+
+Do not expose dependencies, connection information or credentials.
+
+API-082
+
+GET /api/health/ready
+
+Expected healthy response data:
+
+{
+  "status": "ready"
+}
+
+Expected unavailable response data:
+
+{
+  "status": "unavailable"
+}
+
+Return the approved HTTP 503 response when database or required runtime readiness is unavailable.
+
+Required behavior:
+
+- Database unavailability affects readiness appropriately.
+- Process liveness remains independent of temporary provider failure.
+- External provider degradation is monitored separately.
+- Health endpoints expose minimal information.
+- Health checks use bounded operations.
+- Recovery after database restoration is verified.
+
+Reuse existing endpoints.
+
+Do not create additional health routes.
+
+API-083
+
+POST /internal/broadcast
+
+Keep the existing approved architecture.
+
+If the realtime worker is co-located and the optional internal broker endpoint is disabled, leave it disabled.
+
+Do not enable this endpoint solely for Stage 16.
+
+------------------------------------------------------------
+TASK 22 — IMPLEMENT FAULT INJECTION AND RECOVERY TESTS
+------------------------------------------------------------
+
+Use isolated development or test environments.
+
+Use existing test framework, provider test adapters and disposable test records.
+
+Never perform these tests against production.
+
+Do not introduce publicly accessible fault injection endpoints.
+
+............................................................
+OPS-01 — COMMIT BEFORE BROADCAST CRASH
+............................................................
+
+Simulate:
+
+1. Complete an approved business transaction.
+2. Persist its outbox event.
+3. Interrupt processing after commit and before socket emission.
+4. Restart worker processing.
+5. Simulate dropped or duplicate event delivery.
+
+Expected:
+
+- Business transaction remains committed.
+- Outbox remains durable.
+- Original eventId remains stable.
+- Worker retries processing.
+- Duplicate UI delivery remains safe.
+- REST returns authoritative business state.
+- No duplicate order, payment or payout.
+
+............................................................
+OPS-02 — DUPLICATE WORKERS AND STALE LEASE
+............................................................
+
+Simulate:
+
+1. Two workers attempt to claim the same due record.
+2. Worker A successfully claims it.
+3. Pause Worker A beyond lease expiry.
+4. Allow Worker B to recover and claim it.
+5. Complete Worker B processing.
+6. Resume Worker A.
+
+Expected:
+
+- Only valid lease ownership permits completion.
+- Worker A cannot overwrite Worker B's result.
+- No duplicate business side effect.
+- Provider idempotency remains intact.
+- No duplicate financial mutation.
+
+............................................................
+OPS-03 — DATABASE AND PROVIDER OUTAGE
+............................................................
+
+Simulate:
+
+- Database unavailable during webhook inbox persistence.
+- Payment provider temporarily unavailable.
+- Refund provider temporarily unavailable.
+- Automatic retry exhaustion.
+
+Expected:
+
+- No false webhook acknowledgment.
+- Recoverable HTTP 503 where specified.
+- Durable retry and backoff.
+- Exhausted eligible work becomes DeadLetter.
+- Safe error information remains visible.
+- Applicable operational alert occurs.
+- Authorized retry is guarded and audited.
+
+............................................................
+OPS-04 — WORKER INTERRUPTION DURING STATE CHANGES
+............................................................
+
+Simulate interruption during:
+
+- Reservation expiry
+- Offer expiry
+- Refund state processing
+
+Restart and rerun each operation.
+
+Expected:
+
+- Atomic transactional behavior.
+- No partial inventory release.
+- No repeated stock release.
+- No duplicate assignment claim.
+- No duplicate refund.
+- No duplicate payout.
+- Terminal business states remain protected.
+
+............................................................
+OPS-05 — MEDIA CLEANUP
+............................................................
+
+Create test fixtures for:
+
+- Expired unreferenced media
+- Active product image
+- Historical order image
+- Temporary Cloudinary failure
+
+Expected:
+
+- Only eligible unreferenced expired assets are deleted.
+- Active images remain.
+- Historical images remain.
+- Failed cleanup records safe retry evidence.
+
+............................................................
+OPS-06 — RETENTION SAFETY
+............................................................
+
+Test approved retention behavior for:
+
+- Expired verification records
+- Expired sessions
+- Eligible expired chat records
+- Terminal operation records
+- Active reservations
+- Unresolved financial records
+- Retained audit records
+- Existing legal holds
+
+Expected:
+
+- Only approved data is removed.
+- No live reservation deletion.
+- No unresolved financial ledger deletion.
+- No premature removal of audit evidence.
+- Legal holds remain protected.
+
+............................................................
+OPS-07 — OPERATIONAL RECONCILIATION
+............................................................
+
+Create intentionally inconsistent isolated test fixtures involving approved reconciliation cases.
+
+Examples:
+
+- Inconsistent test inventory counters
+- Orphaned test references
+- Unmatched test payment records
+
+Expected:
+
+- Inconsistency is detected.
+- Safe evidence is retained.
+- Operational alert is generated.
+- No blind destructive repair occurs.
+- Approved recovery preserves integrity.
+
+............................................................
+ADDITIONAL REQUIRED TEST — LOST REFUND RESPONSE
+............................................................
+
+Simulate:
+
+1. Create a valid refund request.
+2. Provider accepts the refund.
+3. The response is lost before local finalization.
+4. Restart processing.
+5. Run reconciliation.
+6. Retry the original logical operation safely if still required.
+
+Expected:
+
+- Original provider operation key is preserved.
+- Exactly one actual refund occurs.
+- Existing refund is reconciled.
+- Confirmed refund totals are correct.
+- Stage 15 dashboard remains financially accurate.
+- No duplicate customer notification is created.
+
+------------------------------------------------------------
+TASK 23 — IMPLEMENT API AND UI AUTOMATED TESTS
+------------------------------------------------------------
+
+Use existing test conventions.
+
+A. TC-074 — RECOVERY QUEUE
+
+Test:
+
+- Active admin access.
+- Signed-out access.
+- Customer access denied.
+- Delivery role access denied.
+- Failed operation job.
+- Failed outbox event.
+- Failed webhook processing.
+- Failed payment.
+- Failed refund.
+- Stale reservation.
+- Expired offer.
+- Unresolved custody case.
+- Kind filtering.
+- Status filtering.
+- Date filtering.
+- Pagination.
+- Invalid filter.
+- No raw provider payload exposure.
+- Correct allowedActions.
+
+B. TC-075 — RECOVERY RETRY
+
+Test:
+
+- Authorized eligible retry.
+- Required reason.
+- Missing Idempotency-Key.
+- Invalid kind.
+- Invalid ObjectId.
+- Missing work record.
+- Active lease conflict.
+- Completed record rejection.
+- Parallel retry commands.
+- Identical idempotent replay.
+- Conflicting idempotency payload.
+- Original operation key preservation.
+- Original provider key preservation.
+- Required audit record.
+- Correct HTTP 202 response.
+- Actual worker reclaim after authorized requeue.
+
+C. TC-076 — AUDIT API
+
+Test:
+
+- Active admin access.
+- Non-admin rejection.
+- Actor filtering.
+- Entity type filtering.
+- Entity ID filtering.
+- Action filtering.
+- Date filtering.
+- Stable cursor pagination.
+- Invalid filter.
+- Read-only behavior.
+- Redacted before and after snapshots.
+- No credential or PII exposure.
+- Correct correlation reference.
+
+D. UI-M17 — AUDIT SCREEN
+
+Test:
+
+- Audit list.
+- Audit filters.
+- Clear filters.
+- Detail view.
+- Redacted values.
+- Correlation reference.
+- Pagination.
+- Empty state.
+- Error state.
+- Browser refresh.
+- Wrong-role access.
+- Mobile rendering.
+
+E. UI-M18 — RECOVERY SCREEN
+
+Test:
+
+- Recovery list.
+- Available actions.
+- Reason validation.
+- Confirmation dialog.
+- HTTP 202 pending result.
+- Active lease conflict.
+- Retry unavailable.
+- Duplicate click prevention.
+- Recovery refresh.
+- Wrong-role access.
+- Slow network.
+- Browser Back.
+- Mobile rendering.
+
+------------------------------------------------------------
+TASK 24 — CREATE ON-CALL RECOVERY RUNBOOK
+------------------------------------------------------------
+
+Create or update the operational runbook in the existing approved documentation location.
+
+Use the exact registered documentation path if one already exists.
+
+If no filename is prescribed, place the Stage 16 runbook within the existing docs directory and register the chosen path in PROJECT_MEMORY.md.
+
+The runbook must contain:
+
+1. System overview.
+2. Worker responsibilities.
+3. Health and readiness checks.
+4. How to identify failed operations.
+5. How to locate correlation IDs.
+6. How to inspect safe audit history.
+7. How to interpret Pending, Processing, Retry, Completed and DeadLetter.
+8. How to investigate abandoned leases.
+9. How to retry eligible jobs safely.
+10. How to recover failed outbox processing.
+11. How to investigate failed webhook processing.
+12. How to investigate uncertain payment outcomes.
+13. How to recover lost refund responses.
+14. How to investigate stale reservations.
+15. How to investigate expired delivery offers.
+16. How to investigate unresolved delivery custody.
+17. How to investigate media cleanup failures.
+18. How to respond to database outages.
+19. How to respond to provider outages.
+20. How to verify recovery without duplicate side effects.
+21. Data retention safeguards.
+22. Actions that operators must never perform.
+23. Required escalation and evidence collection.
+24. Actual verification commands and test evidence.
+
+Document only existing approved endpoints and commands.
+
+Do not include real credentials, production secrets, personal information or destructive database repair shortcuts.
+
+This is the Stage 16 operational runbook draft.
+
+Do not begin deployment or production launch.
+
+============================================================
+4. Verification Checklist (Before Moving On):
+============================================================
+
+Perform verification from the monorepo root using the existing project scripts.
+
+A. INSTALLATION AND STATIC VERIFICATION
+
+Run:
+
+npm ci
+
+npm run typecheck
+
+npm run lint
+
+Expected:
+
+- Dependencies install successfully.
+- No TypeScript errors.
+- No unresolved imports.
+- No newly introduced lint errors.
+- No missing package exports.
+
+B. DATABASE VERIFICATION
+
+Use a configured development or isolated test database.
+
+Run:
+
+npm run db:migrate -- --plan
+
+npm run db:migrate -- --apply
+
+npm run db:verify
+
+Repeat:
+
+npm run db:migrate -- --apply
+
+Verify:
+
+- Audit indexes exist.
+- Unique audit operation key exists.
+- OperationJob indexes exist.
+- EventOutbox indexes exist.
+- WebhookEvent indexes exist.
+- Existing deduplication indexes are preserved.
+- Migration is idempotent.
+- No existing production data is deleted.
+- No TTL index releases active stock.
+- No unresolved work is eligible for automatic deletion.
+
+C. AUTOMATED TESTS
+
+Run:
+
+npm run test:unit
+
+npm run test:integration
+
+npm run build
+
+Run the configured end-to-end suite with its required services:
+
+npm run test:e2e
+
+Run existing workspace-specific worker tests where configured.
+
+Verify:
+
+- TC-074 passes.
+- TC-075 passes.
+- TC-076 passes.
+- OPS-01 through OPS-07 pass.
+- UI-M17 passes.
+- UI-M18 passes.
+- Lost refund response test passes.
+
+Do not silently skip failed tests.
+
+D. START DEVELOPMENT SERVICES
+
+Terminal 1:
+
+npm run dev:web
+
+Terminal 2:
+
+npm run dev:realtime
+
+Ensure the configured development MongoDB environment supports transactions.
+
+Use separate browser profiles for:
+
+- Admin
+- Customer
+- Delivery partner
+
+E. MANUAL AUDIT TEST
+
+1. Log in as Admin.
+2. Perform an approved product update.
+3. Perform an approved inventory adjustment with a reason.
+4. Perform an approved store setting update.
+5. Open:
+
+   /admin/audit
+
+6. Verify each applicable privileged action appears.
+
+Expected:
+
+- Correct actor.
+- Correct entity.
+- Correct action.
+- Correct timestamp.
+- Correct reason where required.
+- Safe before and after values.
+- Correlation reference.
+- No private credentials.
+
+Test API:
+
+GET /api/admin/audit?limit=20
+
+Expected:
+
+HTTP 200
+
+Test actor filtering:
+
+GET /api/admin/audit?actorId={actualAdminObjectId}
+
+Test entity filtering:
+
+GET /api/admin/audit?entityId={actualEntityObjectId}
+
+Test date filtering:
+
+GET /api/admin/audit?from=2026-12-01&to=2026-12-13
+
+Use dates matching the actual test data.
+
+F. MANUAL RECOVERY QUEUE TEST
+
+Generate isolated test failures through existing test fixtures.
+
+Do not manually corrupt production records.
+
+Create applicable test conditions for:
+
+- Failed job
+- Dead-letter outbox
+- Failed webhook processing
+- Failed refund
+- Expired delivery offer
+- Stale reservation
+
+Open:
+
+/admin/recovery
+
+Test API:
+
+GET /api/admin/recovery?limit=20
+
+Expected:
+
+HTTP 200
+
+Verify:
+
+- Correct recovery category.
+- Safe error information.
+- Correct allowedActions.
+- No raw worker payload.
+- No provider credentials.
+- Correct filters.
+- Correct pagination.
+
+G. MANUAL RECOVERY RETRY TEST
+
+Use an actual eligible failed test operation job.
+
+Request:
+
+POST /api/admin/recovery/job/{actualJobId}/retry
+
+Headers:
+
+Content-Type: application/json
+Idempotency-Key: quickcart-stage16-retry-test-001
+
+Body:
+
+{
+  "reason": "Temporary provider outage resolved and operation reviewed"
+}
+
+Expected:
+
+HTTP 202
+
+Verify:
+
+- Operation is safely requeued.
+- Original business operation key is preserved.
+- Required audit entry is created.
+- Worker can claim the requeued operation.
+- No duplicate financial effect occurs.
+
+Repeat the identical request with the identical key.
+
+Expected:
+
+Original safe idempotent outcome.
+
+Repeat with the same key and a different reason.
+
+Expected:
+
+HTTP 409 — IDEMPOTENCY_CONFLICT
+
+H. ACTIVE LEASE TEST
+
+Use an isolated record currently held by an active worker.
+
+Attempt an authorized retry with a fresh Idempotency-Key.
+
+Expected:
+
+HTTP 409 — LEASE_ACTIVE
+
+Verify:
+
+- Existing worker retains ownership.
+- Lease token remains protected.
+- No extra work is created.
+- No duplicate provider request occurs.
+
+I. INVALID RETRY TEST
+
+Attempt to retry a Completed record.
+
+Expected:
+
+HTTP 409 — NOT_RETRYABLE
+
+Attempt an unsupported recovery kind.
+
+Expected:
+
+Approved validation error.
+
+Attempt a retry without a reason.
+
+Expected:
+
+Approved validation error.
+
+J. AUTHORIZATION TEST
+
+As Customer:
+
+GET /api/admin/audit
+
+GET /api/admin/recovery
+
+POST /api/admin/recovery/job/{actualJobId}/retry
+
+Repeat as Delivery Partner.
+
+Expected:
+
+Access denied through existing authorization conventions.
+
+Verify protected screens:
+
+/admin/audit
+
+/admin/recovery
+
+Neither customer nor delivery partner may access admin operational data.
+
+K. HEALTH CHECK TEST
+
+While required runtime services are healthy:
+
+GET /api/health/live
+
+Expected data:
+
+{
+  "status": "ok"
+}
+
+GET /api/health/ready
+
+Expected data:
+
+{
+  "status": "ready"
+}
+
+Simulate database unavailability in an isolated test environment.
+
+Expected:
+
+- Liveness reflects process health.
+- Readiness returns HTTP 503.
+- No sensitive connection information appears.
+- No false successful webhook acknowledgment.
+
+Restore the isolated database connection.
+
+Expected:
+
+Readiness returns to healthy status.
+
+L. LOGGING AND PRIVACY TEST
+
+Inspect:
+
+- API logs
+- Worker logs
+- Error logs
+- Audit responses
+- Recovery responses
+- Monitoring events
+- Socket.io logs
+
+Verify none of the following appear:
+
+- OTP values
+- Passwords
+- Session cookies
+- Authentication tokens
+- Stripe credentials
+- Raw payment provider payloads
+- Full delivery addresses
+- Exact GPS coordinates
+- Database connection strings
+- Private chat messages
+- Lease tokens
+
+M. PREVIOUS STAGE REGRESSION TEST
+
+Confirm existing functionality remains operational:
+
+- Authentication
+- Role authorization
+- Store settings
+- Category management
+- Product management
+- Inventory management
+- Cart
+- Checkout
+- Stock reservations
+- COD orders
+- Stripe payments
+- Refunds
+- Order fulfillment
+- Socket.io events
+- Delivery dispatch
+- Assignment claiming
+- Delivery GPS tracking
+- Assignment chat
+- OTP verification
+- Delivery completion
+- Notifications
+- Admin analytics
+- Courier earnings
+
+Verify that recovery retries do not inflate Stage 15 financial reports.
+
+N. STAGE 16 EXIT GATE
+
+Stage 16 is complete only when:
+
+[ ] API-074 recovery queue works.
+[ ] API-075 recovery retry works.
+[ ] API-076 audit logs work.
+[ ] M17 audit screen works.
+[ ] M18 recovery screen works.
+[ ] Privileged mutations produce required audit records.
+[ ] Audit records are append-only through application behavior.
+[ ] Audit snapshots are safely redacted.
+[ ] Recovery actions require authorization.
+[ ] Recovery retries require operational reasons.
+[ ] Idempotency prevents duplicate commands.
+[ ] Original business operation keys are preserved.
+[ ] Worker claims are atomic.
+[ ] Lease renewal works.
+[ ] Stale worker completion is rejected.
+[ ] Abandoned leases recover safely.
+[ ] Retry processing is bounded.
+[ ] Dead-letter failures remain visible.
+[ ] Payment reconciliation works.
+[ ] Refund reconciliation works.
+[ ] Lost refund responses do not duplicate refunds.
+[ ] Reservation expiry cannot double-release stock.
+[ ] Offer expiry cannot overwrite claimed assignments.
+[ ] Outbox survives interruption after commit.
+[ ] Webhook persistence failures are not falsely acknowledged.
+[ ] Media cleanup preserves referenced assets.
+[ ] Retention preserves unresolved work.
+[ ] Structured logging is implemented.
+[ ] Operational metrics are instrumented.
+[ ] Approved alerts are tested in the test environment.
+[ ] Health and readiness behavior is verified.
+[ ] OPS-01 through OPS-07 pass.
+[ ] Operational runbook draft exists.
+[ ] Type checking passes.
+[ ] Lint passes.
+[ ] Unit tests pass.
+[ ] Integration tests pass.
+[ ] Production build passes.
+[ ] Applicable end-to-end tests pass.
+[ ] Previous stages remain functional.
+[ ] AC-12 operational requirements pass.
+
+If any verification cannot be executed because of unavailable credentials, unsupported runtime capabilities or missing external services, report it as NOT RUN with the exact reason.
+
+Never fabricate test results, monitoring evidence or successful provider responses.
+
+============================================================
+5. `PROJECT_MEMORY.md` Update Instruction:
+============================================================
+
+Update the existing root PROJECT_MEMORY.md after implementation.
+
+Do not delete previous stage history.
+
+Keep the document concise, accurate and useful for future Google AI Studio prompts.
+
+A. ARCHITECTURE & CONVENTIONS
+
+Record:
+
+- Existing monorepo architecture.
+- Existing pinned versions.
+- Centralized audit service.
+- Append-only audit behavior.
+- Safe audit projections.
+- Worker claim and lease conventions.
+- Lease renewal.
+- Lease ownership verification.
+- Retry classification.
+- Bounded backoff.
+- Dead-letter processing.
+- Provider reconciliation.
+- Idempotency conventions.
+- Structured logging.
+- Correlation ID propagation.
+- Monitoring configuration.
+- Health and readiness behavior.
+
+B. FILE REGISTRY
+
+Register every created or modified file.
+
+For each file record:
+
+- Exact relative file path
+- Created or modified
+- One-line responsibility
+
+Include applicable:
+
+- Audit schemas
+- Worker schemas
+- Audit services
+- Recovery services
+- Shared contracts
+- API route handlers
+- Worker processors
+- Lease utilities
+- Retry utilities
+- Logging utilities
+- Monitoring utilities
+- Admin pages
+- Admin components
+- Database migrations
+- Automated tests
+- Test fixtures
+- Operational runbook
+
+Do not register files that were never created.
+
+C. DATABASE REGISTRY
+
+Update the registry for:
+
+- auditlogs
+- operationjobs
+- eventoutboxes
+- webhookevents
+
+Document:
+
+- Model names
+- Approved fields
+- ObjectId references
+- Unique operation keys
+- Audit indexes
+- Worker indexes
+- Due-work indexes
+- Lease recovery indexes
+- Approved retention indexes
+- Worker statuses
+- Retry eligibility
+- Resolution metadata
+- Existing deduplication rules
+
+Record whether indexes were reused or newly migrated.
+
+D. API & REALTIME REGISTRY
+
+Register:
+
+API-074
+GET /api/admin/recovery
+
+API-075
+POST /api/admin/recovery/{kind}/{id}/retry
+
+API-076
+GET /api/admin/audit
+
+For each endpoint document:
+
+- Authentication
+- Role requirements
+- Query parameters
+- Route parameters
+- Request body
+- Response DTO
+- Idempotency requirements
+- Error codes
+- Related domain services
+- Related persistence models
+
+Update existing references for:
+
+API-072
+API-073
+API-081
+API-082
+
+Document the existing API-083 enablement decision.
+
+Do not register additional public endpoints or Socket.io events unless already approved and implemented.
+
+Register environment variable names only.
+
+Never record secret values.
+
+E. UI SCREEN REGISTRY
+
+Register:
+
+M17 — /admin/audit
+
+M18 — /admin/recovery
+
+Document:
+
+- Authorized roles
+- Supporting APIs
+- Main components
+- Filtering behavior
+- Pagination
+- Redaction behavior
+- Recovery action eligibility
+- Conflict handling
+- Pending states
+
+F. WORKER REGISTRY
+
+Document each existing worker and its actual implementation.
+
+Include:
+
+- Worker responsibility
+- Source collection
+- Job type where applicable
+- Claim conditions
+- Lease behavior
+- Retry policy
+- Completion behavior
+- Failure behavior
+- Dead-letter handling
+- Idempotency strategy
+- Recovery procedure
+- Monitoring signals
+
+Cover:
+
+- Reservation expiry
+- Offer expiry
+- PaymentSessionCreate
+- PaymentReconcile
+- RefundSubmit
+- RefundReconcile
+- AccountMessage
+- MediaCleanup
+- Retention
+- Webhook processing
+- Event outbox processing
+
+G. OPERATIONAL INVARIANTS
+
+Record:
+
+1. No stock release through TTL.
+2. No external provider call inside a MongoDB transaction.
+3. No financial retry with a fresh business operation key.
+4. Unknown provider outcomes require reconciliation.
+5. Only the current lease owner can finalize work.
+6. A completed business operation remains committed during broadcast failure.
+7. Recovery commands require authorization and audit.
+8. Only allowlisted recovery kinds are supported.
+9. No manual OTP bypass.
+10. No arbitrary business state editing.
+11. No sensitive data in logs or recovery responses.
+12. Unresolved work must remain observable.
+13. Historical financial and payout values remain immutable.
+
+H. VERIFICATION AND RUNBOOK REGISTRY
+
+Document:
+
+- Operational runbook path
+- Commands actually executed
+- Test results
+- TC-074–076 results
+- OPS-01–07 results
+- UI-M17 and UI-M18 results
+- Lost refund response test
+- Health check results
+- Worker restart evidence
+- Lease conflict evidence
+- Monitoring verification
+- Tests not executed
+- Known unresolved issues
+- Pending operational configuration decisions
+
+I. PROGRESS TRACKER
+
+Preserve the actual recorded completion status of Stages 00–15.
+
+Update:
+
+Stage 16 — Audit, Recovery & Worker Hardening
+
+Mark COMPLETED only if all required exit criteria have been verified.
+
+Otherwise mark:
+
+IMPLEMENTED — VERIFICATION PENDING
+
+or:
+
+BLOCKED — FIX REQUIRED
+
+Next pending stage:
+
+Stage 17 — Integrated QA and Release Candidate
+
+Do not start Stage 17.
+
+============================================================
+FINAL RESPONSE REQUIREMENTS
+============================================================
+
+After completing Stage 16, provide a concise implementation report containing:
+
+1. Implementation summary.
+2. Complete list of created files.
+3. Complete list of modified files.
+4. Database indexes and migration results.
+5. Three implemented REST endpoints.
+6. Two implemented admin screens.
+7. Audit coverage summary.
+8. Worker reliability improvements.
+9. Retry and dead-letter behavior.
+10. Payment and refund reconciliation results.
+11. Monitoring and logging implementation.
+12. Fault injection test results.
+13. Health and readiness verification.
+14. Operational runbook location.
+15. Commands executed and their actual results.
+16. Required remaining manual verification.
+17. Any errors, blockers or pending configuration.
+18. PROJECT_MEMORY.md update status.
+19. Stage 16 completion status.
+
+Do not begin Stage 17.
+
+Do not perform production deployment.
+
+Do not provide unrelated architectural recommendations.
+
+Do not introduce additional features outside Stage 16.
+
+Fix any Stage 16 compilation, validation, authorization, transaction, worker, recovery or integration errors before concluding.
+
+Begin by reading PROJECT_MEMORY.md and inspecting the existing project, then implement Stage 16 completely.

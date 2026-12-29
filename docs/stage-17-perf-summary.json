@@ -1,0 +1,78 @@
+{
+  "measuredAt": "2026-12-15T11:43:47.727Z",
+  "baseUrl": "http://127.0.0.1:3000",
+  "webReachable": true,
+  "socketLoopback": {
+    "targetP95Ms": 500,
+    "passedP95": true,
+    "count": 30,
+    "minMs": 0.4,
+    "p50Ms": 0.52,
+    "p75Ms": 0.77,
+    "p95Ms": 1.35,
+    "p99Ms": 2.04,
+    "maxMs": 2.04
+  },
+  "apiWarm": {
+    "healthLive": {
+      "endpoint": "/api/health/live",
+      "statuses": [
+        200
+      ],
+      "count": 30,
+      "minMs": 9.01,
+      "p50Ms": 11.84,
+      "p75Ms": 14.84,
+      "p95Ms": 20.32,
+      "p99Ms": 30.65,
+      "maxMs": 30.65
+    },
+    "healthReady": {
+      "endpoint": "/api/health/ready",
+      "statuses": [
+        503
+      ],
+      "count": 10,
+      "minMs": 2022.43,
+      "p50Ms": 2024.74,
+      "p75Ms": 2026.23,
+      "p95Ms": 2039.94,
+      "p99Ms": 2039.94,
+      "maxMs": 2039.94
+    },
+    "productsApi": {
+      "endpoint": "/api/products",
+      "statuses": [
+        503
+      ],
+      "count": 20,
+      "minMs": 2520.76,
+      "p50Ms": 2525.63,
+      "p75Ms": 2530.11,
+      "p95Ms": 2533.78,
+      "p99Ms": 2562.82,
+      "maxMs": 2562.82
+    }
+  },
+  "browserColdFcp": {
+    "status": "measured",
+    "routesTested": [
+      "/",
+      "/products",
+      "/login"
+    ],
+    "targetP75Ms": 2000,
+    "passedP75": false,
+    "count": 30,
+    "minMs": 496,
+    "p50Ms": 3076,
+    "p75Ms": 3176,
+    "p95Ms": 3284,
+    "p99Ms": 3300,
+    "maxMs": 3300
+  },
+  "stagingLoad": {
+    "status": "blocked_d05_unapproved",
+    "note": "DRP §6 / Stage 00 D-05 target load concurrency pending staging approval."
+  }
+}

@@ -1,0 +1,196 @@
+{
+  "ok": true,
+  "checkedAt": "2026-12-16T10:44:47.604Z",
+  "baseUrl": "http://127.0.0.1:3000",
+  "publicRoutesChecked": 10,
+  "protectedRedirectsChecked": 6,
+  "failures": [],
+  "reports": [
+    {
+      "route": "/",
+      "viewport": "1440x900",
+      "finalUrl": "http://127.0.0.1:3000/",
+      "hydrated": true,
+      "hasHorizontalOverflow": false,
+      "hasSmokePlaceholder": false,
+      "hasMongoLeak": false,
+      "cartStuckLoading": false,
+      "axeViolationCount": 0,
+      "axeViolations": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "pageErrorCount": 0,
+      "screenshotFile": "docs/qa-screenshots/home-desktop.png"
+    },
+    {
+      "route": "/",
+      "viewport": "320x640",
+      "finalUrl": "http://127.0.0.1:3000/",
+      "hydrated": true,
+      "hasHorizontalOverflow": false,
+      "hasSmokePlaceholder": false,
+      "hasMongoLeak": false,
+      "cartStuckLoading": false,
+      "axeViolationCount": 0,
+      "axeViolations": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "pageErrorCount": 0,
+      "screenshotFile": "docs/qa-screenshots/home-mobile-320.png"
+    },
+    {
+      "route": "/products",
+      "viewport": "375x812",
+      "finalUrl": "http://127.0.0.1:3000/products",
+      "hydrated": true,
+      "hasHorizontalOverflow": false,
+      "hasSmokePlaceholder": false,
+      "hasMongoLeak": false,
+      "cartStuckLoading": false,
+      "axeViolationCount": 0,
+      "axeViolations": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "pageErrorCount": 0
+    },
+    {
+      "route": "/cart",
+      "viewport": "640x900",
+      "finalUrl": "http://127.0.0.1:3000/cart",
+      "hydrated": true,
+      "hasHorizontalOverflow": false,
+      "hasSmokePlaceholder": false,
+      "hasMongoLeak": false,
+      "cartStuckLoading": false,
+      "axeViolationCount": 0,
+      "axeViolations": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "pageErrorCount": 0
+    },
+    {
+      "route": "/login",
+      "viewport": "1024x768",
+      "finalUrl": "http://127.0.0.1:3000/login",
+      "hydrated": true,
+      "hasHorizontalOverflow": false,
+      "hasSmokePlaceholder": false,
+      "hasMongoLeak": false,
+      "cartStuckLoading": false,
+      "axeViolationCount": 0,
+      "axeViolations": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "pageErrorCount": 0,
+      "screenshotFile": "docs/qa-screenshots/login-tablet.png"
+    },
+    {
+      "route": "/register",
+      "viewport": "375x812",
+      "finalUrl": "http://127.0.0.1:3000/register",
+      "hydrated": true,
+      "hasHorizontalOverflow": false,
+      "hasSmokePlaceholder": false,
+      "hasMongoLeak": false,
+      "cartStuckLoading": false,
+      "axeViolationCount": 0,
+      "axeViolations": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "pageErrorCount": 0
+    },
+    {
+      "route": "/verify-email",
+      "viewport": "1440x900",
+      "finalUrl": "http://127.0.0.1:3000/verify-email",
+      "hydrated": true,
+      "hasHorizontalOverflow": false,
+      "hasSmokePlaceholder": false,
+      "hasMongoLeak": false,
+      "cartStuckLoading": false,
+      "axeViolationCount": 0,
+      "axeViolations": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "pageErrorCount": 0,
+      "screenshotFile": "docs/qa-screenshots/verify-email-fixed.png"
+    },
+    {
+      "route": "/reset-password",
+      "viewport": "375x812",
+      "finalUrl": "http://127.0.0.1:3000/reset-password",
+      "hydrated": true,
+      "hasHorizontalOverflow": false,
+      "hasSmokePlaceholder": false,
+      "hasMongoLeak": false,
+      "cartStuckLoading": false,
+      "axeViolationCount": 0,
+      "axeViolations": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "pageErrorCount": 0
+    },
+    {
+      "route": "/staff/activate",
+      "viewport": "1440x900",
+      "finalUrl": "http://127.0.0.1:3000/staff/activate",
+      "hydrated": true,
+      "hasHorizontalOverflow": false,
+      "hasSmokePlaceholder": false,
+      "hasMongoLeak": false,
+      "cartStuckLoading": false,
+      "axeViolationCount": 0,
+      "axeViolations": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "pageErrorCount": 0
+    },
+    {
+      "route": "/forgot-password",
+      "viewport": "375x812",
+      "finalUrl": "http://127.0.0.1:3000/forgot-password",
+      "hydrated": true,
+      "hasHorizontalOverflow": false,
+      "hasSmokePlaceholder": false,
+      "hasMongoLeak": false,
+      "cartStuckLoading": false,
+      "axeViolationCount": 0,
+      "axeViolations": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "pageErrorCount": 0
+    }
+  ],
+  "redirectResults": [
+    {
+      "route": "/account/verify-phone",
+      "redirectedToLogin": true,
+      "finalUrl": "/login?returnTo=%2Faccount%2Fverify-phone"
+    },
+    {
+      "route": "/orders/000000000000000000000001/chat",
+      "redirectedToLogin": true,
+      "finalUrl": "/login?returnTo=%2Forders%2F000000000000000000000001%2Fchat"
+    },
+    {
+      "route": "/checkout",
+      "redirectedToLogin": true,
+      "finalUrl": "/login?returnTo=%2Fcheckout"
+    },
+    {
+      "route": "/checkout/review",
+      "redirectedToLogin": true,
+      "finalUrl": "/login?returnTo=%2Fcheckout%2Freview"
+    },
+    {
+      "route": "/admin",
+      "redirectedToLogin": true,
+      "finalUrl": "/login?returnTo=%2Fadmin"
+    },
+    {
+      "route": "/delivery",
+      "redirectedToLogin": true,
+      "finalUrl": "/login?returnTo=%2Fdelivery"
+    }
+  ]
+}

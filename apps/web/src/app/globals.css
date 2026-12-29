@@ -1,0 +1,94 @@
+@import 'tailwindcss';
+
+:root {
+  --qc-primary: #075e46;
+  --qc-primary-hover: #054936;
+  --qc-primary-tint: #ebf5f0;
+  --qc-text: #142b26;
+  --qc-text-muted: #3c5750;
+  --qc-surface: #f7faf8;
+  --qc-card: #ffffff;
+  --qc-border: #d8e4de;
+  --qc-success: #16794b;
+  --qc-success-tint: #ecfdf3;
+  --qc-warning: #8a4a00;
+  --qc-warning-tint: #fef6ee;
+  --qc-danger: #b42318;
+  --qc-danger-tint: #fef3f2;
+  --qc-info: #175cd3;
+  --qc-info-tint: #eff8ff;
+}
+
+@layer base {
+  html {
+    background-color: var(--qc-surface);
+    color: var(--qc-text);
+    font-family:
+      var(--font-sans),
+      ui-sans-serif,
+      system-ui,
+      -apple-system,
+      sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--qc-surface);
+    color: var(--qc-text);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  summary,
+  [tabindex] {
+    transition-property: color, background-color, border-color, box-shadow, opacity;
+    transition-duration: 180ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--qc-primary);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+.qc-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.qc-skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0.75rem;
+  z-index: 100;
+  border-radius: 0.5rem;
+  background-color: var(--qc-primary);
+  color: #ffffff;
+  padding: 0.625rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.qc-skip-link:focus {
+  left: 0.75rem;
+}
